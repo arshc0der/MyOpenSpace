@@ -25,18 +25,9 @@ namespace AppDialogs {
 
 static QPixmap logoPixmap(int size, qreal dpr)
 {
-    const Palette &pal = ThemeManager::instance().palette();
-    QPixmap pm(QSize(size, size) * dpr);
+    QPixmap pm(QStringLiteral(":/logo.png"));
+    pm = pm.scaled(QSize(size, size) * dpr, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     pm.setDevicePixelRatio(dpr);
-    pm.fill(Qt::transparent);
-    QPainter p(&pm);
-    p.setRenderHint(QPainter::Antialiasing);
-    p.setPen(Qt::NoPen);
-    p.setBrush(pal.accent);
-    p.drawRoundedRect(QRectF(0, 0, size, size), size * 0.26, size * 0.26);
-    p.setPen(Qt::white);
-    p.setFont(ThemeManager::instance().uiFont(size * 0.42, QFont::Bold));
-    p.drawText(QRectF(0, 0, size, size), Qt::AlignCenter, QStringLiteral("M"));
     return pm;
 }
 

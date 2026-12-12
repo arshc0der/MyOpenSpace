@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="preview/logo.svg" alt="MyOpenSpace logo" width="128" height="128">
+<img src="preview/logo.png" alt="MyOpenSpace logo" width="128" height="128">
 
 # MyOpenSpace
 

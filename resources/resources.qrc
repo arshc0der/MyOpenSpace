@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
+        <file>logo.png</file>
         <file>icons/alert.svg</file>
         <file>icons/align-center.svg</file>
         <file>icons/align-justify.svg</file>

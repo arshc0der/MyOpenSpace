@@ -72,18 +72,9 @@ void TitleBar::refreshTheme()
 
     const qreal dpr = devicePixelRatioF();
     const int size = 22;
-    QPixmap pm(QSize(size, size) * dpr);
+    QPixmap pm(QStringLiteral(":/logo.png"));
+    pm = pm.scaled(QSize(size, size) * dpr, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     pm.setDevicePixelRatio(dpr);
-    pm.fill(Qt::transparent);
-    QPainter p(&pm);
-    p.setRenderHint(QPainter::Antialiasing);
-    p.setPen(Qt::NoPen);
-    p.setBrush(theme.inApp() ? QColor(Qt::white) : pal.accent);
-    p.drawRoundedRect(QRectF(0, 0, size, size), 6, 6);
-    p.setPen(theme.inApp() ? pal.chrome : QColor(Qt::white));
-    p.setFont(theme.uiFont(11, QFont::Bold));
-    p.drawText(QRectF(0, 0, size, size), Qt::AlignCenter, QStringLiteral("M"));
-    p.end();
     m_logo->setPixmap(pm);
     update();
 }

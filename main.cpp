@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QIcon>
 #include <QFontDatabase>
 #include <QTimer>
 
@@ -12,6 +13,7 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(QStringLiteral("MyOpenSpace"));
     QApplication::setOrganizationName(QStringLiteral("MyOpenSpace"));
     QApplication::setApplicationVersion(QStringLiteral("0.7.0"));
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/logo.png")));
 
     QApplication::setStyle(QStringLiteral("Fusion"));
     QFont font = QFontDatabase::systemFont(QFontDatabase::GeneralFont);
