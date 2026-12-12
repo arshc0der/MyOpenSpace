@@ -1,4 +1,4 @@
-# Contributing to MyOffice
+# Contributing to MyOpenSpace
 
 Thank you for helping! This guide explains how to set up, what the code should look like and how to get a change merged. If you are new to the code base read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first and use [docs/ADDING_FEATURES.md](docs/ADDING_FEATURES.md) as a recipe book.
 
@@ -15,11 +15,11 @@ Thank you for helping! This guide explains how to set up, what the code should l
 1. Install Qt 6.5+ (with Svg and private headers) and a C++17 compiler — [docs/BUILDING.md](docs/BUILDING.md).
 2. Fork the repository, then clone your fork:
    ```bash
-   git clone https://github.com/arshc0der/myoffice.git && cd myoffice
-   git remote add upstream https://github.com/arshc0der/myoffice.git
+   git clone https://github.com/arshc0der/MyOpenSpace.git && cd MyOpenSpace
+   git remote add upstream https://github.com/arshc0der/MyOpenSpace.git
    ```
 3. Create a branch from `main`: `git switch -c fix/word-table-merge`.
-4. Open `MyOffice.pro` in Qt Creator (or `qmake && make`).
+4. Open `MyOpenSpace.pro` in Qt Creator (or `qmake && make`).
 
 ## Workflow
 

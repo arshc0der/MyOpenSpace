@@ -1,25 +1,25 @@
-# Privacy Policy – MyOffice Workspace
+# Privacy Policy – MyOpenSpace Workspace
 
 **Effective Date:** December 5, 2026  
-**Application:** MyOffice Workspace  
+**Application:** MyOpenSpace Workspace  
 **Developer:** Arsh  
-**Source Code:** https://github.com/arshc0der/myoffice
+**Source Code:** https://github.com/arshc0der/MyOpenSpace
 
 ## 1. Introduction
 
-Welcome to **MyOffice Workspace**, a native desktop productivity application designed to provide users with essential tools for creating documents, managing spreadsheets, and building presentations.
+Welcome to **MyOpenSpace Workspace**, a native desktop productivity application designed to provide users with essential tools for creating documents, managing spreadsheets, and building presentations.
 
-MyOffice Workspace is developed using **C++17 and Qt 6** and brings three productivity applications together in one unified desktop environment:
+MyOpenSpace Workspace is developed using **C++17 and Qt 6** and brings three productivity applications together in one unified desktop environment:
 
 - **MyWord** – Document creation and editing.
 - **MyExcel** – Spreadsheet management, calculations, and charts.
 - **MyPowerPoint** – Presentation creation, editing, and slide shows.
 
-We value user privacy and are committed to transparency regarding how information is handled when using MyOffice Workspace.
+We value user privacy and are committed to transparency regarding how information is handled when using MyOpenSpace Workspace.
 
 ## 2. Information Collection
 
-**MyOffice Workspace does not include built-in telemetry, advertising trackers, or analytics services.**
+**MyOpenSpace Workspace does not include built-in telemetry, advertising trackers, or analytics services.**
 
 The application does not intentionally collect or transmit users' personal information or document contents to developer-operated servers.
 
@@ -34,7 +34,7 @@ Information handled locally by the application may include:
 
 ## 3. Local Data Processing
 
-MyOffice Workspace is designed as a native desktop application.
+MyOpenSpace Workspace is designed as a native desktop application.
 
 Files are processed locally through the application rather than through an embedded web-based office service.
 
@@ -44,7 +44,7 @@ Users retain control over their documents and can choose where supported files a
 
 ## 4. Data Security
 
-MyOffice Workspace incorporates application-level measures intended to support safe document handling and reliable operation.
+MyOpenSpace Workspace incorporates application-level measures intended to support safe document handling and reliable operation.
 
 These include:
 
@@ -59,11 +59,11 @@ Users should maintain their own backups of important documents and files.
 
 ## 5. Internet Connectivity and Third-Party Services
 
-MyOffice Workspace is designed as a native desktop productivity application and does not include built-in telemetry or advertising integrations.
+MyOpenSpace Workspace is designed as a native desktop productivity application and does not include built-in telemetry or advertising integrations.
 
 The application does not rely on an embedded browser engine for its core functionality.
 
-MyOffice Workspace does not include built-in integrations with:
+MyOpenSpace Workspace does not include built-in integrations with:
 
 - Advertising networks.
 - Third-party analytics platforms.
@@ -74,7 +74,7 @@ This policy describes the application's built-in functionality. Windows, other i
 
 ## 6. Permissions and File Access
 
-MyOffice Workspace requires access to files and folders selected by users to provide its document, spreadsheet, and presentation functionality.
+MyOpenSpace Workspace requires access to files and folders selected by users to provide its document, spreadsheet, and presentation functionality.
 
 File access may be used for:
 
@@ -88,13 +88,13 @@ The application is intended to operate with the permissions available to the cur
 
 ## 7. Children's Privacy
 
-MyOffice Workspace is a general-purpose desktop productivity application.
+MyOpenSpace Workspace is a general-purpose desktop productivity application.
 
 The application does not intentionally collect personal information from children or other users through built-in analytics or telemetry.
 
 ## 8. User Control and Data Management
 
-Users maintain control over the documents and files they create or open using MyOffice Workspace.
+Users maintain control over the documents and files they create or open using MyOpenSpace Workspace.
 
 Users can:
 
@@ -108,33 +108,33 @@ Removing the application does not necessarily remove documents or exported files
 
 ## 9. Open-Source Software and License
 
-MyOffice Workspace is an open-source project distributed under the **MIT License**.
+MyOpenSpace Workspace is an open-source project distributed under the **MIT License**.
 
 Users can review the source code, inspect the application's implementation, and learn more about its functionality through the official GitHub repository.
 
 **Source Code:**  
-https://github.com/arshc0der/myoffice
+https://github.com/arshc0der/MyOpenSpace
 
 **MIT License:**  
-https://github.com/arshc0der/myoffice/blob/main/LICENSE
+https://github.com/arshc0der/MyOpenSpace/blob/main/LICENSE
 
 ## 10. Changes to This Privacy Policy
 
 This Privacy Policy may be updated when application functionality, data-handling practices, or applicable legal requirements change.
 
-Any revised version will be published through the official GitHub repository or another official MyOffice Workspace distribution channel.
+Any revised version will be published through the official GitHub repository or another official MyOpenSpace Workspace distribution channel.
 
 Users are encouraged to review this policy periodically.
 
 ## 11. Contact and Support
 
-For privacy-related questions, feedback, technical support, or other inquiries regarding MyOffice Workspace, please use the official project repository.
+For privacy-related questions, feedback, technical support, or other inquiries regarding MyOpenSpace Workspace, please use the official project repository.
 
 **GitHub Repository:**  
-https://github.com/arshc0der/myoffice
+https://github.com/arshc0der/MyOpenSpace
 
 **Developer:** Arsh
 
 ---
 
-© 2026 MyOffice Workspace. All rights reserved.
+© 2026 MyOpenSpace Workspace. All rights reserved.

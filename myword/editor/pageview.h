@@ -7,8 +7,8 @@ class QGraphicsProxyWidget;
 class QTextEdit;
 
 // Paper-style canvas: a QTextEdit embedded in a zoomable QGraphicsView, drawn as a white sheet with
-// a soft shadow on a grey desk. The layout is continuous; dashed lines mark approximate page breaks
-// (exact pagination happens on PDF export).
+// a soft shadow on a grey desk. The text is paginated: every page is a separate white sheet with a gap between
+// sheets, and page breaks (Ctrl+Enter) start a new sheet.
 class PageView : public QGraphicsView
 {
     Q_OBJECT
@@ -33,7 +33,6 @@ signals:
 protected:
     void resizeEvent(QResizeEvent *e) override;
     void drawBackground(QPainter *p, const QRectF &rect) override;
-    void drawForeground(QPainter *p, const QRectF &rect) override;
     bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
@@ -43,6 +42,8 @@ private:
     PageSetup m_ps;
     qreal m_zoom = 1.0;
     QRectF m_sheet;
+    qreal m_pageStep = 1000; // distance between the tops of two consecutive pages
+    int m_pages = 1;
     bool m_inLayout = false;
     bool m_typewriter = false; // keep the caret line vertically centred while typing
 };

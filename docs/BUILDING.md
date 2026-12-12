@@ -1,4 +1,4 @@
-# Building MyOffice
+# Building MyOpenSpace
 
 ## Requirements
 
@@ -16,10 +16,10 @@
 ```bash
 sudo apt update
 sudo apt install build-essential qt6-base-dev qt6-base-private-dev qt6-svg-dev libgl1-mesa-dev
-git clone https://github.com/arshc0der/myoffice.git && cd myoffice
-qmake6 MyOffice.pro CONFIG+=release      # may be called "qmake" on some distributions
+git clone https://github.com/arshc0der/MyOpenSpace.git && cd MyOpenSpace
+qmake6 MyOpenSpace.pro CONFIG+=release      # may be called "qmake" on some distributions
 make -j"$(nproc)"
-./MyOffice
+./MyOpenSpace
 ```
 
 Fedora: `sudo dnf install qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtsvg-devel`.
@@ -31,21 +31,21 @@ Arch: `sudo pacman -S qt6-base qt6-svg` (private headers are included in `qt6-ba
 2. Open **x64 Native Tools Command Prompt** and run
 
 ```bat
-qmake MyOffice.pro CONFIG+=release
+qmake MyOpenSpace.pro CONFIG+=release
 nmake            :: or jom
 ```
 
-3. Deploy: `windeployqt --release MyOffice.exe` copies the Qt DLLs and plugins (including `svg` support libraries).
+3. Deploy: `windeployqt --release MyOpenSpace.exe` copies the Qt DLLs and plugins (including `svg` support libraries).
 
 ## Qt Creator
 
-1. *File → Open File or Project…* → `MyOffice.pro`.
+1. *File → Open File or Project…* → `MyOpenSpace.pro`.
 2. Choose a **Qt 6.5+** kit.
 3. After adding or removing source files or icons, run *Build → Run qmake*, then build. Resource files (`.qrc`) are only regenerated when qmake/rcc runs.
 
 ## Project file overview
 
-`MyOffice.pro` sets the Qt modules and includes one `.pri` per module:
+`MyOpenSpace.pro` sets the Qt modules and includes one `.pri` per module:
 
 ```
 core/core.pri   ui/ui.pri   myword/myword.pri   myexcel/myexcel.pri   myppt/myppt.pri
@@ -58,7 +58,7 @@ Resources: `RESOURCES += resources/resources.qrc`. The `.qrc` lists `icons/<name
 | Option | Effect |
 |---|---|
 | `CONFIG+=release` / `CONFIG+=debug` | Optimised / debug build |
-| `MYOFFICE_REDUCE_MOTION=1` (runtime env var) | Force reduced motion |
+| `MYOPENSPACE_REDUCE_MOTION=1` (runtime env var) | Force reduced motion |
 
 ## Verifying a build
 
@@ -72,5 +72,5 @@ Resources: `RESOURCES += resources/resources.qrc`. The `.qrc` lists `icons/<name
 |---|---|
 | `fatal error: private/qzipreader_p.h: No such file` | Install the Qt private-headers package, and make sure `QT += gui-private` is present. |
 | `Project ERROR: Unknown module(s) in QT: svg` | Install `qt6-svg-dev` (Linux) or add the *Qt SVG* component (Windows). |
-| `MyOffice requires Qt 6.5 or newer` | Select a newer Qt kit. |
+| `MyOpenSpace requires Qt 6.5 or newer` | Select a newer Qt kit. |
 | `rcc: Cannot find file 'icons/….svg'` | Paths in `resources/resources.qrc` are relative to the `.qrc` file's folder. Keep the `.qrc` inside `resources/` next to `icons/`. |

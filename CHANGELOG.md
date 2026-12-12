@@ -1,10 +1,10 @@
 # Changelog
 
-All notable changes to **MyOffice** are documented in this file.
+All notable changes to **MyOpenSpace** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/) (while the major version is `0`, minor releases may contain breaking changes).
 
-Repository: <https://github.com/arshc0der/myoffice>
+Repository: <https://github.com/arshc0der/MyOpenSpace>
 
 ## [Unreleased]
 

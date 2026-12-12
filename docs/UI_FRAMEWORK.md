@@ -81,7 +81,7 @@ All custom widgets set an accessible name and support keyboard activation (Space
 AppDialogs::showAbout(parent);       // version, Qt version, feature list, GitHub link and buttons
 AppDialogs::showSettings(parent);    // theme, reduce motion, open files in view mode, clear recent, shortcuts
 AppDialogs::showShortcuts(parent);
-inline const QString AppDialogs::kRepoUrl = "https://github.com/arshc0der/myoffice";
+inline const QString AppDialogs::kRepoUrl = "https://github.com/arshc0der/MyOpenSpace";
 ```
 They are plain functions (no `Q_OBJECT`); change the repository URL in one place: `kRepoUrl`.
 

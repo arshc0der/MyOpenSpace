@@ -27,7 +27,7 @@ ThemeManager::ThemeManager()
 
 bool ThemeManager::detectReducedMotion() const
 {
-    if (qEnvironmentVariableIsSet("MYOFFICE_REDUCE_MOTION")) return true;
+    if (qEnvironmentVariableIsSet("MYOPENSPACE_REDUCE_MOTION")) return true;
     if (QSettings().value(QStringLiteral("appearance/reduceMotion"), false).toBool()) return true;
 #ifdef Q_OS_WIN
     BOOL enabled = TRUE;

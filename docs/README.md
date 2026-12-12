@@ -1,4 +1,4 @@
-# MyOffice documentation
+# MyOpenSpace documentation
 
 Start here if you want to understand, build, extend or debug the project.
 

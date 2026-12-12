@@ -201,7 +201,7 @@ bool Workspace::closeDocumentAt(int i)
         m_tabs->setCurrentIndex(i);
         QMessageBox box(this);
         box.setIcon(QMessageBox::Question);
-        box.setWindowTitle(tr("MyOffice"));
+        box.setWindowTitle(tr("MyOpenSpace"));
         box.setText(tr("Do you want to save changes to \"%1\"?").arg(d->displayName()));
         box.setInformativeText(tr("Your changes will be lost if you don't save them."));
         box.setStandardButtons(QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);

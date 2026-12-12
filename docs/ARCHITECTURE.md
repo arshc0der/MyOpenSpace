@@ -2,7 +2,7 @@
 
 ## 1. The big picture
 
-MyOffice is one executable with three layers.
+MyOpenSpace is one executable with three layers.
 
 ```mermaid
 flowchart TB
@@ -57,7 +57,7 @@ sequenceDiagram
 `ApplicationManager` (singleton) stores *where the user is*: the launcher (`atHome()`) or one app (`currentApp()`). It emits `navigationChanged()`. `MainWindow::onNavigationChanged()` reacts by
 
 1. calling `ThemeManager::setActiveApp(id)` — this recolours the title bar, tab bar, ribbon accent and status bar;
-2. updating the title-bar breadcrumb (`MyOffice › MyWord`);
+2. updating the title-bar breadcrumb (`MyOpenSpace › MyWord`);
 3. creating the workspace if necessary and creating a blank document if it has none;
 4. cross-fading to the page with `FadeStack::fadeTo()`.
 
@@ -144,7 +144,7 @@ Design constants (spacing, radii, type sizes, durations, window metrics) live in
 
 ## 10. Persistence (QSettings)
 
-Organisation/application name: `MyOffice`.
+Organisation/application name: `MyOpenSpace`.
 
 | Key | Meaning | Default |
 |---|---|---|
@@ -154,7 +154,7 @@ Organisation/application name: `MyOffice`.
 | `files/lastDir` | last used directory in file dialogs | empty |
 | `files/openInViewMode` | open files read-only first | true |
 
-Environment variable `MYOFFICE_REDUCE_MOTION=1` forces reduced motion (on Windows the OS "animations off" setting is honoured too).
+Environment variable `MYOPENSPACE_REDUCE_MOTION=1` forces reduced motion (on Windows the OS "animations off" setting is honoured too).
 
 ## 11. Window system
 

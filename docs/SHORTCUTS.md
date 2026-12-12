@@ -12,7 +12,7 @@ The same list is available in the app under *Settings → Keyboard shortcuts*. O
 | `Ctrl+Shift+S` | Save as |
 | `Ctrl+W` | Close tab |
 | `Ctrl+Shift+D` | Toggle light / dark theme |
-| `F1` | About MyOffice |
+| `F1` | About MyOpenSpace |
 
 ## MyWord
 

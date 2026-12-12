@@ -1,5 +1,5 @@
 #pragma once
-// Design system tokens shared by every MyOffice component.
+// Design system tokens shared by every MyOpenSpace component.
 #include <QColor>
 
 namespace Design {

@@ -25,8 +25,8 @@ QString sheet()
 
 void apply(QMenu *menu)
 {
-    if (!menu || menu->property("myofficeStyled").toBool()) return;
-    menu->setProperty("myofficeStyled", true);
+    if (!menu || menu->property("myopenspaceStyled").toBool()) return;
+    menu->setProperty("myopenspaceStyled", true);
     menu->setWindowFlags(menu->windowFlags() | Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint);
     menu->setAttribute(Qt::WA_TranslucentBackground); // lets the rounded corners show through
     menu->setStyleSheet(sheet());

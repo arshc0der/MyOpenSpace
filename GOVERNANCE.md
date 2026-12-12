@@ -1,6 +1,6 @@
 # Governance
 
-MyOffice is a community project that is easy to join and easy to grow. This page explains who decides what, so contributors know what to expect.
+MyOpenSpace is a community project that is easy to join and easy to grow. This page explains who decides what, so contributors know what to expect.
 
 ## Roles
 

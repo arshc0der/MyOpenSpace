@@ -17,8 +17,8 @@ const char kNsA[] = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const char kNsR[] = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const char kNsP[] = "http://schemas.openxmlformats.org/presentationml/2006/main";
 const char kRelBase[] = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
-const char kExtrasRel[] = "http://myoffice.local/relationships/extras";
-const char kExtrasPath[] = "ppt/myoffice/extras.xml";
+const char kExtrasRel[] = "http://myopenspace.local/relationships/extras";
+const char kExtrasPath[] = "ppt/myopenspace/extras.xml";
 constexpr qreal kEmu = 9525.0; // EMU per slide unit
 
 QString nsDecl()
@@ -126,12 +126,12 @@ QString themeXml()
     const QString font = QStringLiteral("<a:latin typeface=\"Calibri\"/><a:ea typeface=\"\"/><a:cs typeface=\"\"/>");
     auto acc = [](const char *n, const char *c) { return QStringLiteral("<a:%1><a:srgbClr val=\"%2\"/></a:%1>").arg(QLatin1String(n), QLatin1String(c)); };
     return QString::fromLatin1(kHeader)
-        + QStringLiteral("<a:theme xmlns:a=\"%1\" name=\"MyOffice\"><a:themeElements><a:clrScheme name=\"MyOffice\">").arg(QLatin1String(kNsA))
+        + QStringLiteral("<a:theme xmlns:a=\"%1\" name=\"MyOpenSpace\"><a:themeElements><a:clrScheme name=\"MyOpenSpace\">").arg(QLatin1String(kNsA))
         + QStringLiteral("<a:dk1><a:sysClr val=\"windowText\" lastClr=\"000000\"/></a:dk1><a:lt1><a:sysClr val=\"window\" lastClr=\"FFFFFF\"/></a:lt1>")
         + acc("dk2", "1F2937") + acc("lt2", "F3F4F6") + acc("accent1", "3B82F6") + acc("accent2", "E8663A") + acc("accent3", "1E9E62")
         + acc("accent4", "F59E0B") + acc("accent5", "8B5CF6") + acc("accent6", "64748B") + acc("hlink", "2563EB") + acc("folHlink", "7C3AED")
-        + QStringLiteral("</a:clrScheme><a:fontScheme name=\"MyOffice\"><a:majorFont>%1</a:majorFont><a:minorFont>%1</a:minorFont></a:fontScheme>").arg(font)
-        + QStringLiteral("<a:fmtScheme name=\"MyOffice\"><a:fillStyleLst>%1%1%1</a:fillStyleLst><a:lnStyleLst>%2%2%2</a:lnStyleLst><a:effectStyleLst>%3%3%3</a:effectStyleLst><a:bgFillStyleLst>%1%1%1</a:bgFillStyleLst></a:fmtScheme>").arg(fill, ln, fx)
+        + QStringLiteral("</a:clrScheme><a:fontScheme name=\"MyOpenSpace\"><a:majorFont>%1</a:majorFont><a:minorFont>%1</a:minorFont></a:fontScheme>").arg(font)
+        + QStringLiteral("<a:fmtScheme name=\"MyOpenSpace\"><a:fillStyleLst>%1%1%1</a:fillStyleLst><a:lnStyleLst>%2%2%2</a:lnStyleLst><a:effectStyleLst>%3%3%3</a:effectStyleLst><a:bgFillStyleLst>%1%1%1</a:bgFillStyleLst></a:fmtScheme>").arg(fill, ln, fx)
         + QStringLiteral("</a:themeElements></a:theme>");
 }
 
@@ -150,7 +150,7 @@ QByteArray extrasXml(const Deck &deck)
     QByteArray out;
     QXmlStreamWriter w(&out);
     w.writeStartDocument();
-    w.writeStartElement(QStringLiteral("myoffice"));
+    w.writeStartElement(QStringLiteral("myopenspace"));
     w.writeAttribute(QStringLiteral("version"), QStringLiteral("1"));
     for (int i = 0; i < deck.slides.size(); ++i) {
         const Slide &s = deck.slides[i];
@@ -199,7 +199,7 @@ QByteArray write(const Deck &deckIn)
         content += QStringLiteral("<Override PartName=\"/ppt/slideMasters/slideMaster1.xml\" ContentType=\"%1presentationml.slideMaster+xml\"/>").arg(ct);
         content += QStringLiteral("<Override PartName=\"/ppt/slideLayouts/slideLayout1.xml\" ContentType=\"%1presentationml.slideLayout+xml\"/>").arg(ct);
         content += QStringLiteral("<Override PartName=\"/ppt/theme/theme1.xml\" ContentType=\"%1theme+xml\"/>").arg(ct);
-        content += QStringLiteral("<Override PartName=\"/%1\" ContentType=\"application/vnd.myoffice.extras+xml\"/>").arg(QLatin1String(kExtrasPath));
+        content += QStringLiteral("<Override PartName=\"/%1\" ContentType=\"application/vnd.myopenspace.extras+xml\"/>").arg(QLatin1String(kExtrasPath));
         for (int i = 1; i <= n; ++i)
             content += QStringLiteral("<Override PartName=\"/ppt/slides/slide%1.xml\" ContentType=\"%2presentationml.slide+xml\"/>").arg(i).arg(ct);
         content += QStringLiteral("</Types>");
@@ -214,7 +214,7 @@ QByteArray write(const Deck &deckIn)
             prels.append({ QStringLiteral("rId%1").arg(i + 2), QStringLiteral("slide"), QStringLiteral("slides/slide%1.xml").arg(i + 1) });
         }
         prels.append({ QStringLiteral("rId%1").arg(n + 2), QStringLiteral("theme"), QStringLiteral("theme/theme1.xml") });
-        prels.append({ QStringLiteral("rId%1").arg(n + 3), QLatin1String(kExtrasRel), QStringLiteral("myoffice/extras.xml") });
+        prels.append({ QStringLiteral("rId%1").arg(n + 3), QLatin1String(kExtrasRel), QStringLiteral("myopenspace/extras.xml") });
         zip.addFile(QStringLiteral("ppt/presentation.xml"),
                     (h + QStringLiteral("<p:presentation%1><p:sldMasterIdLst><p:sldMasterId id=\"2147483648\" r:id=\"rId1\"/></p:sldMasterIdLst><p:sldIdLst>%2</p:sldIdLst>"
                                         "<p:sldSz cx=\"12192000\" cy=\"6858000\"/><p:notesSz cx=\"6858000\" cy=\"9144000\"/></p:presentation>").arg(nsDecl(), sldIds)).toUtf8());
@@ -577,7 +577,7 @@ bool read(const QByteArray &data, Deck &out, QString *error, int *skippedOut)
         deck.slides << slide;
     }
 
-    // MyOffice extras: animations and notes (matched by slide index and shape id).
+    // MyOpenSpace extras: animations and notes (matched by slide index and shape id).
     const QByteArray extras = zip.fileData(QLatin1String(kExtrasPath));
     if (!extras.isEmpty()) {
         QXmlStreamReader x(extras);

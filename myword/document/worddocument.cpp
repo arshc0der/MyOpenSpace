@@ -18,6 +18,7 @@
 #include <QFormLayout>
 #include <QImage>
 #include <QInputDialog>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <QRegularExpression>
 #include <QSaveFile>
@@ -87,6 +88,7 @@ WordDocument::WordDocument(QWidget *parent) : DocumentView(parent)
     m_edit->document()->setDefaultFont(defaultDocFont());
     m_edit->setFont(defaultDocFont());
     m_edit->viewport()->installEventFilter(this);
+    m_edit->installEventFilter(this); // Ctrl+Enter inserts a page break
     m_edit->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_edit, &QWidget::customContextMenuRequested, this, [this] { showContextMenu(); });
 
@@ -523,6 +525,25 @@ void WordDocument::insertPageBreak()
 
 bool WordDocument::eventFilter(QObject *o, QEvent *e)
 {
+    if (o == m_edit && e->type() == QEvent::KeyPress && !m_edit->isReadOnly()) {
+        auto *ke = static_cast<QKeyEvent *>(e);
+        const bool enter = ke->key() == Qt::Key_Return || ke->key() == Qt::Key_Enter;
+        if (enter && (ke->modifiers() & Qt::ControlModifier)) {
+            insertPageBreak();
+            return true;
+        }
+        if (enter && !(ke->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier))) {
+            // A new paragraph must not inherit "start on a new page" from the paragraph it is split from.
+            QTextCursor c = m_edit->textCursor();
+            QTextBlockFormat bf = c.blockFormat();
+            if (bf.pageBreakPolicy().testFlag(QTextFormat::PageBreak_AlwaysBefore)) {
+                bf.setPageBreakPolicy(QTextFormat::PageBreak_Auto);
+                c.insertBlock(bf);
+                m_edit->setTextCursor(c);
+                return true;
+            }
+        }
+    }
     if (o == m_edit->viewport() && e->type() == QEvent::MouseButtonRelease) {
         auto *me = static_cast<QMouseEvent *>(e);
         if (me->button() == Qt::LeftButton && (m_viewMode || (me->modifiers() & Qt::ControlModifier))) {

@@ -1,4 +1,4 @@
-# Cookbook: adding things to MyOffice
+# Cookbook: adding things to MyOpenSpace
 
 Each recipe lists the **files to touch** and a minimal working example. After adding source files or icons, add them to the matching `.pri` / `.qrc` and run *qmake* again.
 
@@ -196,7 +196,7 @@ Follow the checklist in [UI_FRAMEWORK.md](UI_FRAMEWORK.md#style-guidelines-for-n
 Example: **MyNotes**.
 
 1. **Identity** — `ApplicationManager::AppId` gets `Notes`; add an `AppInfo` entry (name, tagline, detail, accent colour, extensions, noun) to `apps()` **at the matching index** (the enum value indexes the list). Add a case to `paintAppGlyph()` (`ui/widgets/appglyph.cpp`).
-2. **Module folder** — `mynotes/` with `mynotes.pri`; include it in `MyOffice.pro`.
+2. **Module folder** — `mynotes/` with `mynotes.pri`; include it in `MyOpenSpace.pro`.
 3. **Document** — subclass `DocumentView`, implement the pure virtuals (`displayName`, `filePath`, `isModified`, `save`, `saveAs`, `isViewMode`, `setViewMode`, `load`), emit `titleChanged/modifiedChanged/stateChanged/statusChanged/loadFinished`.
 
 ```cpp

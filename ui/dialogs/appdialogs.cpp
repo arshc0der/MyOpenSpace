@@ -45,7 +45,7 @@ void showAbout(QWidget *parent)
     const auto &theme = ThemeManager::instance();
     const Palette &pal = theme.palette();
     QDialog dlg(parent);
-    dlg.setWindowTitle(QObject::tr("About MyOffice"));
+    dlg.setWindowTitle(QObject::tr("About MyOpenSpace"));
     dlg.setMinimumWidth(560);
     auto *col = new QVBoxLayout(&dlg);
     col->setContentsMargins(28, 24, 28, 22);
@@ -56,7 +56,7 @@ void showAbout(QWidget *parent)
     auto *logo = new QLabel(&dlg);
     logo->setPixmap(logoPixmap(64, dlg.devicePixelRatioF()));
     auto *titles = new QVBoxLayout;
-    auto *name = new QLabel(QStringLiteral("MyOffice"), &dlg);
+    auto *name = new QLabel(QStringLiteral("MyOpenSpace"), &dlg);
     name->setFont(theme.uiFont(Design::Type::display, QFont::DemiBold));
     auto *version = new QLabel(QObject::tr("Version %1  ·  Qt %2").arg(QApplication::applicationVersion(), QString::fromLatin1(qVersion())), &dlg);
     setTextColor(version, pal.textSecondary);
@@ -120,7 +120,7 @@ void showShortcuts(QWidget *parent)
     col->setContentsMargins(24, 20, 24, 20);
     struct Row { const char *keys, *what; };
     const struct { const char *title; QList<Row> rows; } groups[] = {
-        { "Everywhere", { { "Ctrl+N / O / S", "New / Open / Save" }, { "Ctrl+Shift+S", "Save As" }, { "Ctrl+W", "Close tab" }, { "Ctrl+Shift+D", "Toggle light / dark theme" }, { "F1", "About MyOffice" }, { "Alt+Q", "Search commands (\"Tell me what you want to do\")" } } },
+        { "Everywhere", { { "Ctrl+N / O / S", "New / Open / Save" }, { "Ctrl+Shift+S", "Save As" }, { "Ctrl+W", "Close tab" }, { "Ctrl+Shift+D", "Toggle light / dark theme" }, { "F1", "About MyOpenSpace" }, { "Alt+Q", "Search commands (\"Tell me what you want to do\")" } } },
         { "MyWord", { { "Ctrl+B / I / U", "Bold / italic / underline" }, { "Ctrl+L / E / R / J", "Align left / center / right / justify" }, { "Ctrl+F / H", "Find / replace" }, { "Ctrl+K", "Insert link" }, { "Ctrl+Enter", "Page break" } } },
         { "MyExcel", { { "Ctrl+C / X / V", "Copy / cut / paste cells" }, { "Ctrl+D / R", "Fill down / right" }, { "Delete", "Clear cells" }, { "Ctrl+F", "Find and replace" } } },
         { "MyPowerPoint", { { "Ctrl+M", "New slide" }, { "Ctrl+D", "Duplicate selected object" }, { "F5 / Shift+F5", "Slide show from beginning / current slide" }, { "Space, →, click", "Next step / slide" }, { "←, Backspace", "Previous slide" }, { "Esc", "End slide show" }, { "B / W", "Black / white screen during the show" }, { "L", "Laser pointer during the show" } } },

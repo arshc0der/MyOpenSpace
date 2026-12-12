@@ -1,6 +1,6 @@
 # Security policy
 
-MyOffice opens files that other people create (DOCX, XLSX, PPTX, CSV, HTML, Markdown). A crafted file can be an attack, so we take reports about file parsing seriously.
+MyOpenSpace opens files that other people create (DOCX, XLSX, PPTX, CSV, HTML, Markdown). A crafted file can be an attack, so we take reports about file parsing seriously.
 
 ## Supported versions
 
@@ -15,9 +15,9 @@ Security fixes go into the latest release. Older versions are not patched.
 
 **Please do not open a public issue for a security problem.**
 
-1. Open the repository's **Security** tab and choose **Report a vulnerability** (GitHub private vulnerability reporting). Direct link: <https://github.com/arshc0der/myoffice/security/advisories/new>
+1. Open the repository's **Security** tab and choose **Report a vulnerability** (GitHub private vulnerability reporting). Direct link: <https://github.com/arshc0der/MyOpenSpace/security/advisories/new>
 2. Include:
-   - the version of MyOffice and your OS (both are in *About*)
+   - the version of MyOpenSpace and your OS (both are in *About*)
    - what happens (crash, hang, memory error, file overwritten, code execution…)
    - **a sample file** or exact steps that trigger it
    - your assessment of the impact, if you have one
@@ -35,7 +35,7 @@ You will get a reply within **7 days**. We aim to ship a fix, or tell you why we
 ## What does not
 
 - Bugs that need an attacker to already control your computer
-- Missing features, such as macros or encryption, that MyOffice does not claim to have
+- Missing features, such as macros or encryption, that MyOpenSpace does not claim to have
 - Warnings from antivirus tools about an unsigned installer
 
 ## For contributors
@@ -47,4 +47,4 @@ The [data-safety rules](CONTRIBUTING.md#data-safety-rules-important-for-an-offic
 - bound loops and recursion that depend on file content
 - fail with a readable message instead of crashing
 
-Thank you for helping keep MyOffice users safe.
+Thank you for helping keep MyOpenSpace users safe.

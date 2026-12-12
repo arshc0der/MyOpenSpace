@@ -1,4 +1,4 @@
-# Releasing MyOffice
+# Releasing MyOpenSpace
 
 A release is a version tag plus downloadable files on the GitHub **Releases** page. The [release workflow](../.github/workflows/release.yml) builds the Windows installer and a portable zip for you.
 
@@ -7,7 +7,7 @@ A release is a version tag plus downloadable files on the GitHub **Releases** pa
 | What | Where | Why |
 |---|---|---|
 | Source code, installer script (`installer/`), docs | The repository | So anyone can read, rebuild and improve them |
-| `MYOFFICE_WIN_<version>.exe`, portable `.zip`, `SHA256SUMS.txt` | **Releases** | This is where users download software |
+| `MYOPENSPACE_WIN_<version>.exe`, portable `.zip`, `SHA256SUMS.txt` | **Releases** | This is where users download software |
 | Built `.exe` and Qt `.dll` files | **Never** commit them | They are large and belong in release assets |
 
 > **Releases, not Packages.** GitHub *Packages* is a registry for libraries (npm, NuGet, Docker, Maven…). End users download desktop software from *Releases*.
@@ -16,7 +16,7 @@ A release is a version tag plus downloadable files on the GitHub **Releases** pa
 
 [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 
-- While MyOffice is below 1.0, bump **MINOR** for features and **PATCH** for fixes.
+- While MyOpenSpace is below 1.0, bump **MINOR** for features and **PATCH** for fixes.
 - Tags look like `v0.6.0`. Only `vX.Y.Z` is accepted by the workflow.
 
 ## Release checklist
@@ -31,7 +31,7 @@ A release is a version tag plus downloadable files on the GitHub **Releases** pa
 5. **Commit and push** to `main`.
 6. **Tag and push the tag:**
    ```bash
-   git tag -a v0.6.0 -m "MyOffice 0.6.0"
+   git tag -a v0.6.0 -m "MyOpenSpace 0.6.0"
    git push origin v0.6.0
    ```
 7. **Wait for the workflow** (Actions tab → *Release*). It builds the app, bundles Qt, builds the installer, zips the portable version, writes checksums and publishes the release with auto-generated notes.
@@ -52,14 +52,14 @@ You can also run the workflow by hand: Actions → *Release* → **Run workflow*
 
 ## Building the installer by hand
 
-On Windows with NSIS installed and the app deployed to `dist\MyOffice`:
+On Windows with NSIS installed and the app deployed to `dist\MyOpenSpace`:
 
 ```bat
-windeployqt --release --no-translations dist\MyOffice\MyOffice.exe
-makensis /DPRODUCT_VERSION=0.6.0 /DSRC_DIR=..\dist\MyOffice installer\MyOffice.nsi
+windeployqt --release --no-translations dist\MyOpenSpace\MyOpenSpace.exe
+makensis /DPRODUCT_VERSION=0.6.0 /DSRC_DIR=..\dist\MyOpenSpace installer\MyOpenSpace.nsi
 ```
 
-The installer is written to `installer\MYOFFICE_WIN_0.6.0.exe`.
+The installer is written to `installer\MYOPENSPACE_WIN_0.6.0.exe`.
 
 ## Later improvements
 

@@ -56,7 +56,7 @@ using Design::Window::shadowMargin;
 
 MainWindow::MainWindow()
 {
-    setWindowTitle(QStringLiteral("MyOffice"));
+    setWindowTitle(QStringLiteral("MyOpenSpace"));
     setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
     setAttribute(Qt::WA_TranslucentBackground);
     setMouseTracking(true);
@@ -194,7 +194,7 @@ void MainWindow::checkRecovery()
     QStringList ids;
     for (const QString &id : AutosaveManager::instance().recoverableIds()) if (id.startsWith(QLatin1String("word-"))) ids << id;
     if (ids.isEmpty()) return;
-    const auto r = QMessageBox::question(this, tr("MyOffice"), tr("MyOffice found %n unsaved document(s) from a previous session. Recover them?", "", ids.size()));
+    const auto r = QMessageBox::question(this, tr("MyOpenSpace"), tr("MyOpenSpace found %n unsaved document(s) from a previous session. Recover them?", "", ids.size()));
     for (const QString &id : ids) {
         if (r == QMessageBox::Yes) {
             auto *d = new WordDocument;

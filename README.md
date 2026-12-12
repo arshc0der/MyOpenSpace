@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="preview/logo.svg" alt="MyOffice logo" width="128" height="128">
+<img src="preview/logo.svg" alt="MyOpenSpace logo" width="128" height="128">
 
-# MyOffice
+# MyOpenSpace
 
 **Documents, spreadsheets and presentations in one fast, native, open-source desktop app.**
 
 Built with C++17 and Qt 6 Widgets. No Electron. No web views. No telemetry.
 
-[![Release](https://img.shields.io/github/v/release/arshc0der/myoffice?include_prereleases&label=release)](https://github.com/arshc0der/myoffice/releases)
-[![CI](https://github.com/arshc0der/myoffice/actions/workflows/ci.yml/badge.svg)](https://github.com/arshc0der/myoffice/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/arshc0der/MyOpenSpace?include_prereleases&label=release)](https://github.com/arshc0der/MyOpenSpace/releases)
+[![CI](https://github.com/arshc0der/MyOpenSpace/actions/workflows/ci.yml/badge.svg)](https://github.com/arshc0der/MyOpenSpace/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C)
 ![Qt](https://img.shields.io/badge/Qt-6.5%2B-41cd52)
@@ -17,29 +17,29 @@ Built with C++17 and Qt 6 Widgets. No Electron. No web views. No telemetry.
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Code of Conduct](https://img.shields.io/badge/code%20of%20conduct-Contributor%20Covenant-ff69b4.svg)](CODE_OF_CONDUCT.md)
 
-[**Download**](https://github.com/arshc0der/myoffice/releases/latest) ·
+[**Download**](https://github.com/arshc0der/MyOpenSpace/releases/latest) ·
 [Documentation](docs/README.md) ·
 [Build from source](docs/BUILDING.md) ·
 [Contribute](CONTRIBUTING.md) ·
 [Roadmap](docs/ROADMAP.md) ·
-[Report a bug](https://github.com/arshc0der/myoffice/issues/new/choose)
+[Report a bug](https://github.com/arshc0der/MyOpenSpace/issues/new/choose)
 
 </div>
 
 <p align="center">
-  <img src="preview/launcher.png" alt="MyOffice launcher" width="860">
+  <img src="preview/launcher.png" alt="MyOpenSpace launcher" width="860">
 </p>
 
 ---
 
 ## Table of contents
 
-- [Why MyOffice](#why-myoffice)
+- [Why MyOpenSpace](#why-myopenspace)
 - [The three apps](#the-three-apps)
 - [Screenshots](#screenshots)
 - [Install](#install)
 - [Build from source](#build-from-source)
-- [Using MyOffice](#using-myoffice)
+- [Using MyOpenSpace](#using-myopenspace)
 - [Features](#features)
 - [Supported file formats](#supported-file-formats)
 - [Project layout](#project-layout)
@@ -48,11 +48,11 @@ Built with C++17 and Qt 6 Widgets. No Electron. No web views. No telemetry.
 - [Contributing](#contributing)
 - [Community and support](#community-and-support)
 - [Security](#security)
-- [Citing MyOffice](#citing-myoffice)
+- [Citing MyOpenSpace](#citing-myopenspace)
 - [Author](#author)
 - [License](#license)
 
-## Why MyOffice
+## Why MyOpenSpace
 
 - **Native.** Every control (title bar, ribbon, tabs, dialogs) is a custom-painted Qt widget, and all icons are SVG. There is no browser engine inside.
 - **Three apps, one window.** Word processor, spreadsheet and presentation editor share one launcher, one set of tabs and one theme.
@@ -85,11 +85,11 @@ Built with C++17 and Qt 6 Widgets. No Electron. No web views. No telemetry.
 
 ### Windows
 
-1. Open the [latest release](https://github.com/arshc0der/myoffice/releases/latest).
-2. Download **`MYOFFICE_WIN_<version>.exe`** and run it.
-3. Prefer no installer? Download the portable **`.zip`**, extract it and run `MyOffice.exe`.
+1. Open the [latest release](https://github.com/arshc0der/MyOpenSpace/releases/latest).
+2. Download **`MYOPENSPACE_WIN_<version>.exe`** and run it.
+3. Prefer no installer? Download the portable **`.zip`**, extract it and run `MyOpenSpace.exe`.
 
-The installer can add Start Menu and desktop shortcuts, and give DOCX, XLSX, PPTX, CSV and HTML files the MyOffice icons. Everything is removed again when you uninstall.
+The installer can add Start Menu and desktop shortcuts, and give DOCX, XLSX, PPTX, CSV and HTML files the MyOpenSpace icons. Everything is removed again when you uninstall.
 
 > Windows may show a SmartScreen warning because the installer is not code-signed yet. Choose **More info → Run anyway**, or build from source below.
 
@@ -100,11 +100,11 @@ Pre-built Linux packages are on the [roadmap](docs/ROADMAP.md). For now, [build 
 ## Build from source
 
 ```bash
-git clone https://github.com/arshc0der/myoffice.git
-cd myoffice
-qmake MyOffice.pro CONFIG+=release
+git clone https://github.com/arshc0der/MyOpenSpace.git
+cd MyOpenSpace
+qmake MyOpenSpace.pro CONFIG+=release
 make -j"$(nproc)"          # nmake or jom on Windows (MSVC)
-./MyOffice [file ...]      # optional: open files from the command line
+./MyOpenSpace [file ...]      # optional: open files from the command line
 ```
 
 **Requirements:** Qt **6.5 or newer** with the modules *Core, Gui, Widgets, Concurrent, Svg* **and the Qt private headers**, plus a C++17 compiler.
@@ -116,7 +116,7 @@ sudo apt install build-essential qt6-base-dev qt6-base-private-dev qt6-svg-dev l
 
 Step-by-step guides for Windows, Linux and Qt Creator, plus common errors, are in [docs/BUILDING.md](docs/BUILDING.md).
 
-## Using MyOffice
+## Using MyOpenSpace
 
 1. **Launcher.** Pick *MyWord*, *MyExcel* or *MyPowerPoint* to start a new file, use **Open file…**, or click a recent file.
 2. **View mode first.** Files open read-only. Press **Enable editing** in the banner (or `Save`) to edit. The switch on the launcher (and in *Settings*) turns this off.
@@ -178,8 +178,8 @@ Details and edge cases: [docs/FILE_FORMATS.md](docs/FILE_FORMATS.md).
 ## Project layout
 
 ```
-myoffice/
-├── MyOffice.pro        root qmake project (includes the .pri of each module)
+MyOpenSpace/
+├── MyOpenSpace.pro        root qmake project (includes the .pri of each module)
 ├── main.cpp            application entry point
 ├── core/               services without UI: navigation, files, autosave, theme, icons, async I/O
 ├── ui/                 shared UI framework: title bar, ribbon, tabs, launcher, dialogs, widgets
@@ -213,9 +213,9 @@ Internals per area: [CORE](docs/CORE.md) · [UI framework](docs/UI_FRAMEWORK.md)
 
 ## Status and limitations
 
-MyOffice is under active development (current version **0.5.0**). The main gaps today:
+MyOpenSpace is under active development (current version **0.5.0**). The main gaps today:
 
-- **MyWord:** no headers and footers, spell-check or RTF. On-screen page breaks are approximate; PDF export paginates exactly.
+- **MyWord:** no headers and footers, spell-check or RTF. On-screen page breaks can differ slightly from the PDF export, which paginates exactly.
 - **MyExcel:** no filters, conditional formatting, merged cells or cross-sheet formulas. Charts are not saved into XLSX yet.
 - **MyPowerPoint:** no tables, charts, grouping, presenter view or video.
 - **Platforms:** Windows and Linux. macOS is not supported yet.
@@ -224,21 +224,21 @@ The full list is in [docs/ROADMAP.md](docs/ROADMAP.md). Many items there are mar
 
 ## Contributing
 
-MyOffice is built in the open and **every contribution matters**: code, bug reports, documentation, translations, icons, tests and ideas.
+MyOpenSpace is built in the open and **every contribution matters**: code, bug reports, documentation, translations, icons, tests and ideas.
 
 1. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
-2. Pick something from the [roadmap](docs/ROADMAP.md) or the [issues](https://github.com/arshc0der/myoffice/issues), or open one to discuss your idea first.
+2. Pick something from the [roadmap](docs/ROADMAP.md) or the [issues](https://github.com/arshc0der/MyOpenSpace/issues), or open one to discuss your idea first.
 3. Follow the recipes in [docs/ADDING_FEATURES.md](docs/ADDING_FEATURES.md).
 4. Open a pull request using the template.
 
 Not sure where to start? Add a spreadsheet function (`SUMIF`, `COUNTIF`, `MEDIAN`), write the first unit tests, or improve a doc page. All three are small and well explained.
 
-Everyone who contributes appears on the [contributors graph](https://github.com/arshc0der/myoffice/graphs/contributors). Thank you!
+Everyone who contributes appears on the [contributors graph](https://github.com/arshc0der/MyOpenSpace/graphs/contributors). Thank you!
 
 ## Community and support
 
-- **Questions and ideas:** [GitHub Discussions](https://github.com/arshc0der/myoffice/discussions)
-- **Bugs:** [open an issue](https://github.com/arshc0der/myoffice/issues/new/choose)
+- **Questions and ideas:** [GitHub Discussions](https://github.com/arshc0der/MyOpenSpace/discussions)
+- **Bugs:** [open an issue](https://github.com/arshc0der/MyOpenSpace/issues/new/choose)
 - **How decisions are made:** [GOVERNANCE.md](GOVERNANCE.md)
 - **More ways to get help:** [SUPPORT.md](SUPPORT.md)
 
@@ -246,17 +246,17 @@ Everyone who contributes appears on the [contributors graph](https://github.com/
 
 Office files are an attack surface. Please report vulnerabilities privately, following [SECURITY.md](SECURITY.md), and not in a public issue.
 
-## Citing MyOffice
+## Citing MyOpenSpace
 
-If MyOffice helps your work, please cite it. GitHub's **Cite this repository** button uses [CITATION.cff](CITATION.cff). BibTeX:
+If MyOpenSpace helps your work, please cite it. GitHub's **Cite this repository** button uses [CITATION.cff](CITATION.cff). BibTeX:
 
 ```bibtex
-@software{myoffice,
+@software{MyOpenSpace,
   author  = {Arsh},
-  title   = {MyOffice: a native open-source office suite built with C++ and Qt},
+  title   = {MyOpenSpace: a native open-source office suite built with C++ and Qt},
   year    = {2026},
   version = {0.5.0},
-  url     = {https://github.com/arshc0der/myoffice}
+  url     = {https://github.com/arshc0der/MyOpenSpace}
 }
 ```
 
@@ -266,8 +266,8 @@ Created and maintained by **Arsh** ([@arshc0der](https://github.com/arshc0der)).
 
 ## License
 
-MyOffice is released under the [MIT License](LICENSE). It uses the Qt framework under the LGPL v3; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MyOpenSpace is released under the [MIT License](LICENSE). It uses the Qt framework under the LGPL v3; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 <div align="center">
-<sub>If you like MyOffice, a ⭐ on the repository helps other people find it.</sub>
+<sub>If you like MyOpenSpace, a ⭐ on the repository helps other people find it.</sub>
 </div>

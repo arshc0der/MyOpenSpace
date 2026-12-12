@@ -1,6 +1,6 @@
 # Testing
 
-MyOffice has **no automated tests yet**. Adding them is the most valuable thing a new contributor can do. This page shows how to start.
+MyOpenSpace has **no automated tests yet**. Adding them is the most valuable thing a new contributor can do. This page shows how to start.
 
 ## What to test first
 

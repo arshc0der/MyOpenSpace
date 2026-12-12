@@ -18,9 +18,9 @@ TitleBar::TitleBar(QWidget *parent) : QWidget(parent)
 
     m_back = new IconButton(QStringLiteral("back"), tr("Back to launcher"), this);
     m_logo = new QLabel(this);
-    m_brand = new QLabel(QStringLiteral("MyOffice"), this);
+    m_brand = new QLabel(QStringLiteral("MyOpenSpace"), this);
     m_context = new QLabel(this);
-    m_help = new IconButton(QStringLiteral("help"), tr("About MyOffice (F1)"), this);
+    m_help = new IconButton(QStringLiteral("help"), tr("About MyOpenSpace (F1)"), this);
     m_settings = new IconButton(QStringLiteral("settings"), tr("Settings"), this);
     m_theme = new IconButton(QStringLiteral("moon"), tr("Toggle light/dark theme"), this);
     m_min = new IconButton(QStringLiteral("minimize"), tr("Minimize"), this);

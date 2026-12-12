@@ -4,9 +4,9 @@ Pick the place that fits your question. You will get a faster answer if you choo
 
 | I want to… | Go to |
 |---|---|
-| Ask how something works, share an idea, show what I built | [GitHub Discussions](https://github.com/arshc0der/myoffice/discussions) |
-| Report a bug | [New issue → Bug report](https://github.com/arshc0der/myoffice/issues/new/choose) |
-| Request a feature | [New issue → Feature request](https://github.com/arshc0der/myoffice/issues/new/choose) |
+| Ask how something works, share an idea, show what I built | [GitHub Discussions](https://github.com/arshc0der/MyOpenSpace/discussions) |
+| Report a bug | [New issue → Bug report](https://github.com/arshc0der/MyOpenSpace/issues/new/choose) |
+| Request a feature | [New issue → Feature request](https://github.com/arshc0der/MyOpenSpace/issues/new/choose) |
 | Report a security problem | [SECURITY.md](SECURITY.md) (private) |
 | Build the project | [docs/BUILDING.md](docs/BUILDING.md) and [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
 | Find a shortcut | [docs/SHORTCUTS.md](docs/SHORTCUTS.md) |
@@ -15,8 +15,8 @@ Pick the place that fits your question. You will get a faster answer if you choo
 
 ## Before you open a bug report
 
-1. Search the [existing issues](https://github.com/arshc0der/myoffice/issues?q=is%3Aissue) first.
-2. Update to the [latest release](https://github.com/arshc0der/myoffice/releases/latest).
+1. Search the [existing issues](https://github.com/arshc0der/MyOpenSpace/issues?q=is%3Aissue) first.
+2. Update to the [latest release](https://github.com/arshc0der/MyOpenSpace/releases/latest).
 3. Include your OS, the Qt version (shown in *About*), the steps to reproduce and, if you can share one, a sample file.
 
-MyOffice is maintained by volunteers. Please be patient and kind, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+MyOpenSpace is maintained by volunteers. Please be patient and kind, and follow the [Code of Conduct](CODE_OF_CONDUCT.md).

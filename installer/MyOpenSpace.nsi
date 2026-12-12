@@ -1,12 +1,12 @@
 ; ==========================================================
-;  MyOffice Windows installer (NSIS 3.x, Modern UI 2)
+;  MyOpenSpace Windows installer (NSIS 3.x, Modern UI 2)
 ;
 ;  Put these files in your setup folder (SETUP_DIR below):
 ;    logo.ico      installer + uninstaller icon
 ;    setup.bmp     164x314  welcome / finish sidebar
 ;    header.bmp    150x57   banner on inner pages  (NEW - added)
 ;    License.txt   license text
-;    my-office\    your built app (MyOffice.exe + everything next to it)
+;    my-openspace\    your built app (MyOpenSpace.exe + everything next to it)
 ; ==========================================================
 
 Unicode true
@@ -15,14 +15,14 @@ SetCompressor /SOLID lzma
 RequestExecutionLevel admin
 
 ; ---------- Settings (edit only this block) ----------
-!define SETUP_DIR     "C:\Users\arsh2\OneDrive\Desktop\myoffice setup"
-!define SRC_DIR       "${SETUP_DIR}\my-office"
+!define SETUP_DIR     "C:\Users\arsh2\OneDrive\Desktop\myopenspace setup"
+!define SRC_DIR       "${SETUP_DIR}\my-openspace"
 
-!define PRODUCT_NAME      "MyOffice"
+!define PRODUCT_NAME      "MyOpenSpace"
 !define PRODUCT_VERSION   "0.7.0"
 !define PRODUCT_PUBLISHER "Arsh"
-!define PRODUCT_WEB_SITE  "https://github.com/arshc0der/myoffice"
-!define APP_EXE           "MyOffice.exe"
+!define PRODUCT_WEB_SITE  "https://github.com/arshc0der/MyOpenSpace"
+!define APP_EXE           "MyOpenSpace.exe"
 
 !define PRODUCT_DIR_REGKEY      "Software\Microsoft\Windows\CurrentVersion\App Paths\${APP_EXE}"
 !define PRODUCT_UNINST_KEY      "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME}"
@@ -35,7 +35,7 @@ RequestExecutionLevel admin
 
 ; ---------- General ----------
 Name "${PRODUCT_NAME} ${PRODUCT_VERSION}"
-OutFile "MYOFFICE_WIN_${PRODUCT_VERSION}.exe"
+OutFile "MYOPENSPACE_WIN_${PRODUCT_VERSION}.exe"
 InstallDir "$PROGRAMFILES64\${PRODUCT_NAME}"
 ShowInstDetails nevershow
 ShowUnInstDetails nevershow
@@ -87,7 +87,7 @@ VIAddVersionKey "FileDescription" "${PRODUCT_NAME} Setup"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${SETUP_DIR}\License.txt"
 !insertmacro MUI_PAGE_COMPONENTS
-; Always keep the install folder named MyOffice (applies to the next page only)
+; Always keep the install folder named MyOpenSpace (applies to the next page only)
 !define MUI_PAGE_CUSTOMFUNCTION_LEAVE DirLeave
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -104,20 +104,20 @@ VIAddVersionKey "FileDescription" "${PRODUCT_NAME} Setup"
 ; ----------------------------------------------------------
 ;  Macros: register / remove one file type
 ;    ext   = ".docx"      key = icon name "docx"   desc = shown in Explorer
-;  ProgID is MyOffice.<ext without dot>, e.g. MyOffice.docx
+;  ProgID is MyOpenSpace.<ext without dot>, e.g. MyOpenSpace.docx
 ; ----------------------------------------------------------
 !macro RegisterType ext key desc
-  WriteRegStr HKLM "Software\Classes\MyOffice${ext}" "" "${desc}"
-  WriteRegStr HKLM "Software\Classes\MyOffice${ext}\DefaultIcon" "" "$INSTDIR\icons\${key}.ico"
-  WriteRegStr HKLM "Software\Classes\MyOffice${ext}\shell\open" "" "Open with ${PRODUCT_NAME}"
-  WriteRegStr HKLM "Software\Classes\MyOffice${ext}\shell\open\command" "" '"$INSTDIR\${APP_EXE}" "%1"'
+  WriteRegStr HKLM "Software\Classes\MyOpenSpace${ext}" "" "${desc}"
+  WriteRegStr HKLM "Software\Classes\MyOpenSpace${ext}\DefaultIcon" "" "$INSTDIR\icons\${key}.ico"
+  WriteRegStr HKLM "Software\Classes\MyOpenSpace${ext}\shell\open" "" "Open with ${PRODUCT_NAME}"
+  WriteRegStr HKLM "Software\Classes\MyOpenSpace${ext}\shell\open\command" "" '"$INSTDIR\${APP_EXE}" "%1"'
   WriteRegStr HKLM "Software\Classes\Applications\${APP_EXE}\SupportedTypes" "${ext}" ""
-  WriteRegStr HKLM "Software\Classes\${ext}\OpenWithProgids" "MyOffice${ext}" ""
+  WriteRegStr HKLM "Software\Classes\${ext}\OpenWithProgids" "MyOpenSpace${ext}" ""
 !macroend
 
 !macro UnregisterType ext
-  DeleteRegValue HKLM "Software\Classes\${ext}\OpenWithProgids" "MyOffice${ext}"
-  DeleteRegKey   HKLM "Software\Classes\MyOffice${ext}"
+  DeleteRegValue HKLM "Software\Classes\${ext}\OpenWithProgids" "MyOpenSpace${ext}"
+  DeleteRegKey   HKLM "Software\Classes\MyOpenSpace${ext}"
 !macroend
 
 ; ==========================================================
@@ -173,13 +173,13 @@ Section "File types and icons (DOCX, XLSX, PPTX, CSV, HTML)" SecAssoc
   WriteRegStr HKLM "Software\Classes\Applications\${APP_EXE}\shell\open\command" "" '"$INSTDIR\${APP_EXE}" "%1"'
 
   ; One entry per file type: name + icon + open command.
-  ; Windows shows the icon once MyOffice is the default app for that type.
-  !insertmacro RegisterType ".docx" "docx" "MyOffice Word Document"
-  !insertmacro RegisterType ".xlsx" "xlsx" "MyOffice Excel Workbook"
-  !insertmacro RegisterType ".pptx" "pptx" "MyOffice PowerPoint Presentation"
-  !insertmacro RegisterType ".csv"  "csv"  "MyOffice CSV Spreadsheet"
-  !insertmacro RegisterType ".html" "html" "MyOffice HTML Document"
-  !insertmacro RegisterType ".htm"  "html" "MyOffice HTML Document"
+  ; Windows shows the icon once MyOpenSpace is the default app for that type.
+  !insertmacro RegisterType ".docx" "docx" "MyOpenSpace Word Document"
+  !insertmacro RegisterType ".xlsx" "xlsx" "MyOpenSpace Excel Workbook"
+  !insertmacro RegisterType ".pptx" "pptx" "MyOpenSpace PowerPoint Presentation"
+  !insertmacro RegisterType ".csv"  "csv"  "MyOpenSpace CSV Spreadsheet"
+  !insertmacro RegisterType ".html" "html" "MyOpenSpace HTML Document"
+  !insertmacro RegisterType ".htm"  "html" "MyOpenSpace HTML Document"
 
   ; Tell Explorer that associations changed
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
@@ -198,7 +198,7 @@ SectionEnd
 ; ==========================================================
 Function .onInit
   ; Only allow one installer at a time
-  System::Call 'kernel32::CreateMutex(i 0, i 0, t "MyOfficeSetupMutex") i .r1 ?e'
+  System::Call 'kernel32::CreateMutex(i 0, i 0, t "MyOpenSpaceSetupMutex") i .r1 ?e'
   Pop $R0
   ${If} $R0 != 0
     MessageBox MB_OK|MB_ICONEXCLAMATION "The ${PRODUCT_NAME} installer is already running."
@@ -232,7 +232,7 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
-; Make sure the chosen folder ends in "MyOffice" (keeps uninstall safe)
+; Make sure the chosen folder ends in "MyOpenSpace" (keeps uninstall safe)
 Function DirLeave
   StrLen $0 "${PRODUCT_NAME}"
   StrCpy $1 "$INSTDIR" "" -$0
@@ -241,7 +241,7 @@ Function DirLeave
   ${EndIf}
 FunctionEnd
 
-; Opens Windows "Default apps" so the user can pick MyOffice
+; Opens Windows "Default apps" so the user can pick MyOpenSpace
 Function OpenDefaultApps
   Exec '"$WINDIR\explorer.exe" ms-settings:defaultapps'
 FunctionEnd
@@ -278,7 +278,7 @@ Section Uninstall
   !insertmacro UnregisterType ".htm"
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
 
-  ; Files: only wipe the whole folder if it is really the MyOffice folder
+  ; Files: only wipe the whole folder if it is really the MyOpenSpace folder
   StrLen $0 "${PRODUCT_NAME}"
   StrCpy $1 "$INSTDIR" "" -$0
   ${If} $1 == "${PRODUCT_NAME}"

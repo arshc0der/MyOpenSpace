@@ -13,14 +13,31 @@
 #include "core/thememanager.h"
 
 namespace {
-// QAbstractScrollArea::setViewportMargins is protected; this thin subclass exposes it. Viewport margins shrink the
-// text area on all four sides while the widget keeps the full page size, which is exactly what page margins need.
+// QAbstractScrollArea::setViewportMargins is protected; this thin subclass exposes it. It also keeps the document paginated.
 class PageEdit : public QTextEdit
 {
 public:
     using QTextEdit::QTextEdit;
     void setPageMargins(int l, int t, int r, int b) { setViewportMargins(l, t, r, b); }
+    // QTextEdit resets the document page height to "unlimited" every time it is resized, which would switch pagination off.
+    // The size is therefore remembered and re-applied after every resize.
+    void setPagination(const QSizeF &s)
+    {
+        m_pageSize = s;
+        if (document()->pageSize() != s) document()->setPageSize(s);
+    }
+
+protected:
+    void resizeEvent(QResizeEvent *e) override
+    {
+        QTextEdit::resizeEvent(e);
+        if (m_pageSize.isValid() && document()->pageSize() != m_pageSize) document()->setPageSize(m_pageSize);
+    }
+
+private:
+    QSizeF m_pageSize;
 };
+constexpr qreal kPageGap = 24.0; // grey desk visible between two pages (px)
 }
 
 PageView::PageView(QWidget *parent) : QGraphicsView(parent)
@@ -41,13 +58,15 @@ PageView::PageView(QWidget *parent) : QGraphicsView(parent)
     m_edit->setAcceptRichText(true);
     QPalette pal = m_edit->palette(); // the page is always white, independent of the UI theme
     for (auto g : { QPalette::Active, QPalette::Inactive, QPalette::Disabled }) {
-        pal.setColor(g, QPalette::Base, Qt::white);
-        pal.setColor(g, QPalette::Window, Qt::white);
+        pal.setColor(g, QPalette::Base, Qt::transparent); // white sheets are painted by PageView::drawBackground
+        pal.setColor(g, QPalette::Window, Qt::transparent);
         pal.setColor(g, QPalette::Text, QColor("#1B1E27"));
     }
     pal.setColor(QPalette::Highlight, ThemeManager::instance().palette().accent);
     pal.setColor(QPalette::HighlightedText, Qt::white);
     m_edit->setPalette(pal);
+    m_edit->setAutoFillBackground(false);
+    m_edit->viewport()->setAutoFillBackground(false);
     m_edit->viewport()->installEventFilter(this);
 
     m_proxy = scene()->addWidget(m_edit);
@@ -67,15 +86,30 @@ void PageView::relayout()
     m_inLayout = true;
     const QSizeF page = m_ps.pageSizePx();
     const QMarginsF m = m_ps.marginsPx();
-    static_cast<PageEdit *>(m_edit)->setPageMargins(qRound(m.left()), qRound(m.top()), qRound(m.right()), qRound(m.bottom()));
-    const int w = qRound(page.width());
+    const qreal contentH = qMax(50.0, page.height() - m.top() - m.bottom());
+    const qreal textW = qMax(50.0, page.width() - m.left() - m.right());
+    // The text document is laid out in pages of height m_pageStep. A QTextDocument only has one (uniform) margin, so it is
+    // chosen such that the unused space between two pages' text (2 * d) equals top margin + bottom margin + the visible gap.
+    const qreal d = (m.top() + m.bottom() + kPageGap) / 2.0;
+    m_pageStep = contentH + 2 * d;
+    QTextDocument *doc = m_edit->document();
+    if (!qFuzzyCompare(doc->documentMargin() + 1.0, d + 1.0)) {
+        const bool wasModified = doc->isModified();
+        doc->setDocumentMargin(d);
+        if (!wasModified) doc->setModified(false);
+    }
+    auto *pe = static_cast<PageEdit *>(m_edit);
+    pe->setPageMargins(0, 0, 0, 0);
+    const int w = qRound(textW + 2 * d);
     m_edit->setFixedWidth(w);
-    m_edit->document()->setTextWidth(page.width() - m.left() - m.right());
-    const qreal docH = m_edit->document()->size().height();
-    const int h = qMax(qRound(page.height()), qRound(docH + m.top() + m.bottom()) + 4);
+    pe->setPagination(QSizeF(w, m_pageStep)); // makes the layout paginate, so page breaks (Ctrl+Enter) work
+    const qreal docH = doc->size().height();
+    m_pages = qMax(1, int(std::ceil(docH / m_pageStep - 0.001)));
+    const int h = qRound(qMax(m_pages * m_pageStep, (m_pages - 1) * m_pageStep + d - m.top() + page.height()) + 2);
     m_edit->setFixedHeight(h);
     m_proxy->resize(w, h);
-    m_sheet = QRectF(0, 0, w, h);
+    m_proxy->setPos(m.left() - d, m.top() - d); // so that text starts exactly at the page margin of sheet 1
+    m_sheet = QRectF(0, 0, page.width(), (m_pages - 1) * m_pageStep + page.height());
     scene()->setSceneRect(m_sheet.adjusted(-48, -32, 48, 32));
     m_inLayout = false;
 }
@@ -95,16 +129,12 @@ void PageView::fitWidth()
     setZoom((viewport()->width() - 64) / m_ps.pageSizePx().width());
 }
 
-int PageView::pageCount() const
-{
-    const qreal ch = m_ps.contentSizePx().height();
-    return qMax(1, int(std::ceil(m_edit->document()->size().height() / ch - 0.001)));
-}
+int PageView::pageCount() const { return qMax(1, m_pages); }
 
 int PageView::pageOfCursor() const
 {
     const qreal y = m_edit->cursorRect().top();
-    return qBound(1, int(y / m_ps.contentSizePx().height()) + 1, pageCount());
+    return qBound(1, int(y / qMax(1.0, m_pageStep)) + 1, pageCount());
 }
 
 void PageView::ensureCursorVisible()
@@ -129,26 +159,17 @@ void PageView::drawBackground(QPainter *p, const QRectF &rect)
     const Palette &pal = ThemeManager::instance().palette();
     p->fillRect(rect, pal.canvas);
     p->setRenderHint(QPainter::Antialiasing);
-    p->setPen(Qt::NoPen);
-    for (int i = 10; i >= 1; --i) { // layered rects approximate a blurred shadow without an offscreen pass
-        p->setBrush(QColor(0, 0, 0, ThemeManager::instance().isDark() ? 16 : 7));
-        p->drawRoundedRect(m_sheet.adjusted(-i, -i + 4, i, i + 4), 3 + i, 3 + i);
-    }
-    p->setBrush(Qt::white);
-    p->drawRect(m_sheet);
-}
-
-void PageView::drawForeground(QPainter *p, const QRectF &rect)
-{
-    const qreal ch = m_ps.contentSizePx().height();
-    const QMarginsF m = m_ps.marginsPx();
-    p->setPen(QPen(QColor(150, 150, 160, 120), 1, Qt::DashLine));
-    p->setFont(QFont(QStringLiteral("Arial"), 7));
-    for (int k = 1; k < pageCount(); ++k) {
-        const qreal y = m.top() + k * ch;
-        if (y < rect.top() - 10 || y > rect.bottom() + 10) continue;
-        p->drawLine(QPointF(m_sheet.left() + 8, y), QPointF(m_sheet.right() - 8, y));
-        p->drawText(QPointF(m_sheet.right() - 64, y - 3), tr("Page %1").arg(k + 1));
+    const QSizeF page = m_ps.pageSizePx();
+    for (int k = 0; k < m_pages; ++k) { // every page is its own white sheet; the desk shows between them
+        const QRectF sheet(0, k * m_pageStep, page.width(), page.height());
+        if (sheet.bottom() + 12 < rect.top() || sheet.top() - 12 > rect.bottom()) continue;
+        p->setPen(Qt::NoPen);
+        for (int i = 10; i >= 1; --i) { // layered rects approximate a blurred shadow without an offscreen pass
+            p->setBrush(QColor(0, 0, 0, ThemeManager::instance().isDark() ? 16 : 7));
+            p->drawRoundedRect(sheet.adjusted(-i, -i + 4, i, i + 4), 3 + i, 3 + i);
+        }
+        p->setBrush(Qt::white);
+        p->drawRect(sheet);
     }
 }
 

@@ -9,8 +9,8 @@ int main(int argc, char *argv[])
 {
     QApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
     QApplication app(argc, argv);
-    QApplication::setApplicationName(QStringLiteral("MyOffice"));
-    QApplication::setOrganizationName(QStringLiteral("MyOffice"));
+    QApplication::setApplicationName(QStringLiteral("MyOpenSpace"));
+    QApplication::setOrganizationName(QStringLiteral("MyOpenSpace"));
     QApplication::setApplicationVersion(QStringLiteral("0.7.0"));
 
     QApplication::setStyle(QStringLiteral("Fusion"));

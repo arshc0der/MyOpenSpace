@@ -1,6 +1,11 @@
 #include "slidecanvas.h"
 
-#include <QInputDialog>
+#include <QEvent>
+#include <QFont>
+#include <QTextCursor>
+#include <QTextDocument>
+#include <QTextEdit>
+#include <QTextOption>
 #include <QKeyEvent>
 #include <QLineF>
 #include <QMouseEvent>
@@ -13,6 +18,13 @@
 namespace {
 constexpr int kHandle = 9; // handle size in widget pixels
 constexpr qreal kMinSize = 10;
+
+class InlineEdit : public QTextEdit
+{
+public:
+    using QTextEdit::QTextEdit;
+    void setTopMargin(int t) { setViewportMargins(0, t, 0, 0); }
+};
 
 qreal distanceToSegment(const QPointF &p, const QPointF &a, const QPointF &b)
 {
@@ -266,7 +278,20 @@ void SlideCanvas::mouseReleaseEvent(QMouseEvent *e)
         if (s && m_sel >= 0 && m_sel < s->objects.size() && s->objects[m_sel].type == SlideObject::Text) editText(m_sel);
         return;
     }
+    const bool plainClick = mode == Mode::Move && !m_started && !m_readOnly;
     m_started = false;
+    if (plainClick) {
+        Slide *s = m_provider();
+        if (s && m_sel >= 0 && m_sel < s->objects.size()) {
+            const SlideObject &o = s->objects[m_sel];
+            // One click edits text boxes and any shape that already holds text.
+            if (o.type == SlideObject::Text || (o.type != SlideObject::Line && o.type != SlideObject::Image && !o.text.isEmpty())) {
+                const QPointF pos = e->position();
+                editText(m_sel, &pos);
+                return;
+            }
+        }
+    }
     updateCursor(e->position());
 }
 
@@ -277,22 +302,107 @@ void SlideCanvas::mouseDoubleClickEvent(QMouseEvent *e)
     if (hit >= 0) { setSelected(hit); editText(hit); }
 }
 
-void SlideCanvas::editText(int index)
+void SlideCanvas::editText(int index, const QPointF *clickPos)
 {
+    finishEdit(true);
     Slide *s = m_provider();
     if (!s || m_readOnly || index < 0 || index >= s->objects.size()) return;
     const SlideObject &o = s->objects[index];
     if (o.type == SlideObject::Line || o.type == SlideObject::Image) return;
-    bool ok = false;
-    const QString t = QInputDialog::getMultiLineText(this, tr("Edit text"), tr("Text:"), o.text, &ok);
-    if (!ok) return;
-    m_started = false;
-    begin(tr("Edit text"));
-    s = m_provider();
-    if (s && index < s->objects.size()) s->objects[index].text = t;
-    m_started = false;
-    emit modified();
+
+    const QRectF page = pageRect();
+    const qreal sc = scale();
+    const QRectF box = QRectF(page.left() + o.rect.left() * sc, page.top() + o.rect.top() * sc, o.rect.width() * sc, o.rect.height() * sc)
+                           .adjusted(10 * sc, 6 * sc, -10 * sc, -6 * sc);
+
+    auto *ed = new InlineEdit(this);
+    m_editor = ed;
+    m_editIdx = index;
+    ed->setAcceptRichText(false);
+    ed->setFrameShape(QFrame::NoFrame);
+    ed->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    ed->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    ed->document()->setDocumentMargin(0);
+    ed->setStyleSheet(QStringLiteral("QTextEdit { background: transparent; border: none; color: %1; }")
+                          .arg((o.textColor.isValid() ? o.textColor : QColor(Qt::black)).name()));
+    QFont f;
+    f.setPixelSize(qMax(1, qRound(o.fontSize * 4.0 / 3.0 * sc)));
+    f.setBold(o.bold);
+    f.setItalic(o.italic);
+    f.setUnderline(o.underline);
+    ed->setFont(f);
+    QTextOption opt;
+    opt.setWrapMode(QTextOption::WordWrap);
+    opt.setAlignment(o.align == 1 ? Qt::AlignHCenter : o.align == 2 ? Qt::AlignRight : Qt::AlignLeft);
+    ed->document()->setDefaultTextOption(opt);
+    ed->setPlainText(o.text);
+    ed->setGeometry(box.toRect());
+
+    // Vertical alignment (top / middle / bottom) is emulated with a top margin.
+    const int valign = o.valign;
+    const qreal availH = box.height();
+    auto fit = [ed, valign, availH]() {
+        const qreal docH = ed->document()->size().height();
+        const qreal free = qMax(0.0, availH - docH);
+        ed->setTopMargin(int(valign == 1 ? free / 2 : valign == 2 ? free : 0));
+    };
+    connect(ed, &QTextEdit::textChanged, ed, fit);
+    fit();
+
+    ed->installEventFilter(this);
+    ed->show();
+    ed->setFocus();
+    if (clickPos) {
+        ed->setTextCursor(ed->cursorForPosition((*clickPos - box.topLeft()).toPoint()));
+    } else {
+        ed->selectAll();
+    }
     update();
+}
+
+void SlideCanvas::finishEdit(bool commit, bool returnFocus)
+{
+    if (!m_editor || m_editIdx < 0) return;
+    QTextEdit *ed = m_editor;
+    const int idx = m_editIdx;
+    m_editor = nullptr;
+    m_editIdx = -1;
+    const QString t = ed->toPlainText();
+    ed->removeEventFilter(this);
+    ed->hide();
+    ed->deleteLater();
+    Slide *s = m_provider();
+    if (commit && s && idx < s->objects.size() && s->objects[idx].text != t) {
+        m_started = false;
+        begin(tr("Edit text"));
+        s = m_provider();
+        if (s && idx < s->objects.size()) s->objects[idx].text = t;
+        m_started = false;
+        emit modified();
+    }
+    if (returnFocus) setFocus();
+    update();
+}
+
+bool SlideCanvas::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_editor && m_editor) {
+        if (event->type() == QEvent::KeyPress && static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape) {
+            finishEdit(true, true);
+            return true;
+        }
+        if (event->type() == QEvent::FocusOut) {
+            finishEdit(true);
+            return false;
+        }
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+void SlideCanvas::resizeEvent(QResizeEvent *e)
+{
+    finishEdit(true);
+    QWidget::resizeEvent(e);
 }
 
 void SlideCanvas::keyPressEvent(QKeyEvent *e)
@@ -353,7 +463,13 @@ void SlideCanvas::paintEvent(QPaintEvent *)
         p.setBrush(QColor(0, 0, 0, 7));
         p.drawRoundedRect(page.adjusted(-i, -i + 2, i, i + 2), 3 + i, 3 + i);
     }
-    SlidePainter::paintSlide(&p, *s, page);
+    if (m_editIdx >= 0 && m_editIdx < s->objects.size()) {
+        Slide shown = *s; // the in-place editor draws this object's text
+        shown.objects[m_editIdx].text.clear();
+        SlidePainter::paintSlide(&p, shown, page);
+    } else {
+        SlidePainter::paintSlide(&p, *s, page);
+    }
 
     if (m_sel < 0 || m_sel >= s->objects.size()) return;
     const SlideObject &o = s->objects[m_sel];

@@ -53,7 +53,7 @@ void NavRail::paintEvent(QPaintEvent *)
     p.drawText(QRectF(20, 24, 28, 28), Qt::AlignCenter, QStringLiteral("M"));
     p.setPen(pal.text);
     p.setFont(theme.uiFont(Design::Type::subtitle, QFont::DemiBold));
-    p.drawText(QRectF(58, 24, width() - 70, 28), Qt::AlignVCenter | Qt::AlignLeft, QStringLiteral("MyOffice"));
+    p.drawText(QRectF(58, 24, width() - 70, 28), Qt::AlignVCenter | Qt::AlignLeft, QStringLiteral("MyOpenSpace"));
 
     for (int i = 0; i < m_items.size(); ++i) {
         const QRectF r = itemRect(i);

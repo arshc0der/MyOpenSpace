@@ -10,7 +10,7 @@ Check in this order:
    * `Workspace::makeAction` → `a->setProperty("iconName", icon);`
    * `RibbonButton::paintEvent` → `m_action->property("iconName").toString()`
 2. **Resource path.** `resources/resources.qrc` must list `icons/<name>.svg` (relative to the `.qrc`, prefix `/`) and `core/iconprovider.cpp` must load `:/icons/<name>.svg`.
-3. **Build system.** `MyOffice.pro` contains `RESOURCES += resources/resources.qrc` and `QT += svg`. Re-run qmake and **Rebuild** (not just Build) after editing the `.qrc`.
+3. **Build system.** `MyOpenSpace.pro` contains `RESOURCES += resources/resources.qrc` and `QT += svg`. Re-run qmake and **Rebuild** (not just Build) after editing the `.qrc`.
 4. **Missing file.** The warning prints the exact name; make sure `resources/icons/<name>.svg` exists and is listed.
 
 ## Build problems
@@ -34,17 +34,17 @@ By design: files open in **View mode**. Click *Enable editing*, press `Save`, or
 
 ## Animations feel slow / janky
 
-* Turn on *Settings → Reduce animations* (or set `MYOFFICE_REDUCE_MOTION=1`).
+* Turn on *Settings → Reduce animations* (or set `MYOPENSPACE_REDUCE_MOTION=1`).
 * The zoomable MyWord canvas uses a proxied widget; very large documents benefit from a release build.
 
 ## Layout looks different from Word
 
-MyWord shows a continuous page and marks page breaks approximately. **PDF export is exact** because it paginates with the same engine used for printing. Fonts that are not installed on the machine are substituted by Qt.
+MyWord shows every page as its own sheet with a gap in between, and `Ctrl+Enter` starts a new page. Line breaks can still differ slightly from other apps because **PDF export is the exact reference**, because it paginates with the same engine used for printing. Fonts that are not installed on the machine are substituted by Qt.
 
 ## Resetting the application state
 
-Settings are stored with `QSettings` (organisation/application `MyOffice`): Windows registry `HKCU\Software\MyOffice\MyOffice`, Linux `~/.config/MyOffice/MyOffice.conf`. Delete that entry to reset theme, recent files and options. Recovery snapshots live in the application's local data folder under `recovery/`.
+Settings are stored with `QSettings` (organisation/application `MyOpenSpace`): Windows registry `HKCU\Software\MyOpenSpace\MyOpenSpace`, Linux `~/.config/MyOpenSpace/MyOpenSpace.conf`. Delete that entry to reset theme, recent files and options. Recovery snapshots live in the application's local data folder under `recovery/`.
 
 ## Reporting a bug
 
-Open an issue at https://github.com/arshc0der/myoffice/issues and include: operating system, Qt version (`About` dialog shows it), steps to reproduce, the file that triggers the problem (if shareable) and any text from the Application Output.
+Open an issue at https://github.com/arshc0der/MyOpenSpace/issues and include: operating system, Qt version (`About` dialog shows it), steps to reproduce, the file that triggers the problem (if shareable) and any text from the Application Output.

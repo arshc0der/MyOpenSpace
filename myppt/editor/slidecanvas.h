@@ -2,6 +2,8 @@
 #include <QWidget>
 #include <functional>
 
+class QTextEdit;
+
 #include "myppt/document/slidemodel.h"
 
 // Interactive view of one slide: select, move, resize (8 handles), draw new shapes, edit text.
@@ -17,7 +19,7 @@ public:
     void setSelected(int index);
     void setReadOnly(bool on);
     void setInsertTool(int objectType); // SlideObject::Type, or -1 to cancel
-    void editText(int index);
+    void editText(int index, const QPointF *clickPos = nullptr); // edits the text in place on the slide
     QSize sizeHint() const override { return { 800, 450 }; }
 
 signals:
@@ -32,6 +34,8 @@ protected:
     void mouseReleaseEvent(QMouseEvent *e) override;
     void mouseDoubleClickEvent(QMouseEvent *e) override;
     void keyPressEvent(QKeyEvent *e) override;
+    void resizeEvent(QResizeEvent *e) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     enum class Mode { Idle, Move, Resize, Create };
@@ -43,6 +47,7 @@ private:
     QPointF handlePos(const QRectF &r, int h) const;
     void begin(const QString &text);
     void updateCursor(const QPointF &widgetPos);
+    void finishEdit(bool commit, bool returnFocus = false);
 
     SlideProvider m_provider;
     int m_sel = -1;
@@ -53,4 +58,6 @@ private:
     int m_handle = -1;
     QPointF m_pressPos;
     QRectF m_origRect;
+    QTextEdit *m_editor = nullptr; // in-place text editor shown over the object being edited
+    int m_editIdx = -1;
 };

@@ -19,7 +19,7 @@ bool write(const QTextDocument *src, const PageSetup &ps, const QString &path, Q
     pdf.setPageSize(QPageSize(QSizeF(ps.widthMm, ps.heightMm), QPageSize::Millimeter));
     pdf.setPageOrientation(ps.landscape ? QPageLayout::Landscape : QPageLayout::Portrait);
     pdf.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout::Millimeter);
-    pdf.setCreator(QStringLiteral("MyOffice MyWord"));
+    pdf.setCreator(QStringLiteral("MyOpenSpace MyWord"));
 
     const QSizeF content = ps.contentSizePx();
     const QMarginsF m = ps.marginsPx();

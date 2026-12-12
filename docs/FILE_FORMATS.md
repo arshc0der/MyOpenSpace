@@ -53,7 +53,7 @@ Number-format mapping on read (`mapNumFmt`): ids 9/10 or a code containing `%` â
 
 ## PPTX
 
-**Written:** presentation, one master + one layout + theme, `slideN.xml` per slide, media for images, and a private part for MyOffice data.
+**Written:** presentation, one master + one layout + theme, `slideN.xml` per slide, media for images, and a private part for MyOpenSpace data.
 
 | Feature | Read | Write |
 |---|---|---|
@@ -68,7 +68,7 @@ Number-format mapping on read (`mapNumFmt`): ids 9/10 or a code containing `%` â
 | Placeholders without own geometry | default title/body positions | n/a |
 | Tables, charts, SmartArt, groups, video/audio, master styles | skipped (the reader reports how many shapes were skipped) | â€“ |
 
-**MyOffice private part** `ppt/myoffice/extras.xml` (relationship type `http://myoffice.local/relationships/extras`) stores what PowerPoint has no equivalent for: **object animations** (effect, trigger, duration, delay, matched by slide index and shape id), **speaker notes** and transition durations. PowerPoint ignores the part; MyPowerPoint restores it. Files authored in PowerPoint simply have no extras.
+**MyOpenSpace private part** `ppt/myopenspace/extras.xml` (relationship type `http://myopenspace.local/relationships/extras`) stores what PowerPoint has no equivalent for: **object animations** (effect, trigger, duration, delay, matched by slide index and shape id), **speaker notes** and transition durations. PowerPoint ignores the part; MyPowerPoint restores it. Files authored in PowerPoint simply have no extras.
 
 ## CSV
 
