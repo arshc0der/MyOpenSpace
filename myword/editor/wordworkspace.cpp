@@ -5,7 +5,6 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
-#include <QFontComboBox>
 #include <QFormLayout>
 #include <QLabel>
 #include <QMessageBox>
@@ -26,6 +25,7 @@
 #include "myword/editor/pageview.h"
 #include "ui/ribbon/colormenu.h"
 #include "ui/ribbon/ribbon.h"
+#include "ui/widgets/fontpicker.h"
 #include "ui/widgets/iconbutton.h"
 #include "ui/widgets/statusbar.h"
 #include "ui/widgets/themeutil.h"
@@ -104,14 +104,13 @@ void WordWorkspace::buildHome()
 
     // Font
     RibbonGroup *font = page->addGroup(tr("Font"));
-    m_fontBox = new QFontComboBox;
+    m_fontBox = new FontPicker;
     m_fontBox->setFixedSize(156, 26);
-    m_fontBox->setEditable(false);
     m_sizeBox = new QComboBox;
     m_sizeBox->setEditable(true);
     m_sizeBox->setFixedSize(64, 26);
     for (const char *s : { "8", "9", "10", "10.5", "11", "12", "14", "16", "18", "20", "24", "28", "32", "36", "48", "72" }) m_sizeBox->addItem(QLatin1String(s));
-    connect(m_fontBox, &QFontComboBox::textActivated, this, [this](const QString &f) { if (auto *d = wordDoc()) { d->setFontFamily(f); d->activated(); } });
+    connect(m_fontBox, &FontPicker::fontPicked, this, [this](const QString &f) { if (auto *d = wordDoc()) { d->setFontFamily(f); d->activated(); } });
     connect(m_sizeBox, &QComboBox::textActivated, this, [this](const QString &s) { if (auto *d = wordDoc()) { d->setFontSize(s.toDouble()); d->activated(); } });
     m_bold = editAction(tr("Bold"), QStringLiteral("bold"), QKeySequence::Bold, true);
     m_italic = editAction(tr("Italic"), QStringLiteral("italic"), QKeySequence::Italic, true);
