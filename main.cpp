@@ -12,7 +12,7 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("MyOpenSpace"));
     QApplication::setOrganizationName(QStringLiteral("MyOpenSpace"));
-    QApplication::setApplicationVersion(QStringLiteral("0.7.0"));
+    QApplication::setApplicationVersion(QStringLiteral("1.0.0"));
     QApplication::setWindowIcon(QIcon(QStringLiteral(":/logo.png")));
 
     QApplication::setStyle(QStringLiteral("Fusion"));
