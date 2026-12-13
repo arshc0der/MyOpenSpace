@@ -3,5 +3,4 @@
 03  Work with formulas, multiple sheets, sorting, formatting and charts.
 04  Create slides with shapes, pictures, transitions and animations.
 05  Switch between light and dark themes across every app.
-06  Files open in view mode first, with your recent work close by.
-07  MIT-licensed open source, built with C++ and Qt.
+06  MIT-licensed open source, built with C++ and Qt.
