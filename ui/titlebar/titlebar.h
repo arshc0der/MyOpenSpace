@@ -13,6 +13,7 @@ public:
     explicit TitleBar(QWidget *parent = nullptr);
     void setContext(const QString &appName); // empty = launcher
     void setMaximizedState(bool maximized);
+    void setDocumentInfo(const QString &name, bool modified); // centre label: "Report  •  Saved"
     void setRadius(int r) { m_radius = r; update(); }
 
 signals:
@@ -22,6 +23,9 @@ signals:
     void closeRequested();
     void aboutRequested();
     void settingsRequested();
+    void saveRequested();
+    void undoRequested();
+    void redoRequested();
 
 protected:
     void paintEvent(QPaintEvent *) override;
@@ -31,6 +35,7 @@ protected:
 private:
     void refreshTheme();
     IconButton *m_back, *m_help, *m_settings, *m_theme, *m_min, *m_max, *m_close;
-    QLabel *m_logo, *m_brand, *m_context;
+    IconButton *m_qSave, *m_qUndo, *m_qRedo;
+    QLabel *m_logo, *m_brand, *m_context, *m_doc;
     int m_radius = 12;
 };

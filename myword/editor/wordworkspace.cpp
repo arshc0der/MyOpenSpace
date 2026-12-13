@@ -28,6 +28,7 @@
 #include "ui/widgets/fontpicker.h"
 #include "ui/widgets/iconbutton.h"
 #include "ui/widgets/statusbar.h"
+#include "ui/widgets/stylegallery.h"
 #include "ui/widgets/themeutil.h"
 #include "core/thememanager.h"
 
@@ -189,18 +190,17 @@ void WordWorkspace::buildHome()
     connect(m_alignR, &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->setAlignment(Qt::AlignRight); });
     connect(m_alignJ, &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->setAlignment(Qt::AlignJustify); });
     auto *sp = small(spacing, spMenu);
+    m_marksAct = makeAction(tr("Show/Hide ¶"), QStringLiteral("pilcrow"), QKeySequence(QStringLiteral("Ctrl+Shift+8")), true);
+    connect(m_marksAct, &QAction::triggered, this, [this](bool on) { if (auto *d = wordDoc()) d->setShowMarks(on); });
     para->beginColumn();
     para->addRow({ small(m_bullets), small(m_numbers), small(outdent), small(indent), sp });
-    para->addRow({ small(m_alignL), small(m_alignC), small(m_alignR), small(m_alignJ) });
+    para->addRow({ small(m_alignL), small(m_alignC), small(m_alignR), small(m_alignJ), small(m_marksAct) });
 
     // Styles
     RibbonGroup *styles = page->addGroup(tr("Styles"));
-    m_styleBox = new QComboBox;
-    m_styleBox->setFixedSize(150, 26);
-    m_styleBox->addItems({ tr("Normal"), tr("Title"), tr("Heading 1"), tr("Heading 2"), tr("Heading 3"), tr("Quote") });
-    connect(m_styleBox, &QComboBox::activated, this, [this](int i) { if (auto *d = wordDoc()) { d->applyStyle(i); d->activated(); } });
-    styles->beginColumn();
-    styles->addRow({ m_styleBox });
+    m_styleBox = new StyleGallery;
+    connect(m_styleBox, &StyleGallery::activated, this, [this](int i) { if (auto *d = wordDoc()) { d->applyStyle(i); d->activated(); } });
+    styles->addWidget(m_styleBox);
 
     // Find
     RibbonGroup *edit = page->addGroup(tr("Editing"));
@@ -566,6 +566,7 @@ void WordWorkspace::syncState()
     set(m_alignJ, s.align & Qt::AlignJustify);
     set(m_pageNumbers, d->pageSetup().pageNumbers);
     set(m_viewMode, d->isViewMode());
+    set(m_marksAct, d->showMarks());
     set(m_rulerAct, d->rulerVisible());
     set(m_typewriterAct, d->typewriter());
     {

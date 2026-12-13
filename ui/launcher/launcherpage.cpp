@@ -62,7 +62,7 @@ LauncherPage::LauncherPage(QWidget *parent) : QWidget(parent)
     auto *recent = new RecentList(this);
     connect(recent, &RecentList::openRequested, this, &LauncherPage::openPathRequested);
 
-    m_footer = new QLabel(tr("MyOpenSpace 1.0.0  ·  github.com/arshc0der/MyOpenSpace"), this);
+    m_footer = new QLabel(tr("MyOpenSpace 0.8.0  ·  github.com/arshc0der/MyOpenSpace"), this);
     m_footer->setFont(theme.uiFont(Design::Type::caption));
 
     auto *content = new QWidget;

@@ -70,6 +70,7 @@ public:
     void modifySelected(const std::function<void(SlideObject &)> &fn, const QString &text);
     void modifySlide(const std::function<void(Slide &)> &fn, const QString &text);
     void modifyAllSlides(const std::function<void(Slide &)> &fn, const QString &text);
+    void replaceText();          // find and replace across every slide
     void arrange(int op);        // 0 bring to front, 1 send to back, 2 forward, 3 backward
     void alignObject(int how);   // 0 left, 1 centre, 2 right, 3 top, 4 middle, 5 bottom (relative to the slide)
 

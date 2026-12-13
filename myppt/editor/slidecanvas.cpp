@@ -326,6 +326,7 @@ void SlideCanvas::editText(int index, const QPointF *clickPos)
     ed->setStyleSheet(QStringLiteral("QTextEdit { background: transparent; border: none; color: %1; }")
                           .arg((o.textColor.isValid() ? o.textColor : QColor(Qt::black)).name()));
     QFont f;
+    if (!o.fontFamily.isEmpty()) f.setFamily(o.fontFamily);
     f.setPixelSize(qMax(1, qRound(o.fontSize * 4.0 / 3.0 * sc)));
     f.setBold(o.bold);
     f.setItalic(o.italic);

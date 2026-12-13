@@ -9,6 +9,7 @@ class LauncherPage;
 class Surface;
 class TitleBar;
 class WordWorkspace;
+class Workspace;
 class PptWorkspace;
 
 // Frameless, translucent top-level window hosting the launcher and the application workspaces.
@@ -33,6 +34,8 @@ protected:
 private:
     Qt::Edges edgesAt(const QPoint &p) const;
     void onNavigationChanged();
+    Workspace *activeWorkspace() const;
+    void trackInfo(Workspace *w);
     void toggleMaximize();
     void applyWindowState();
     void openFileDialog();

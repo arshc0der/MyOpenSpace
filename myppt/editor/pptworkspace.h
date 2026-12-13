@@ -3,6 +3,7 @@
 
 class PptDocument;
 class QComboBox;
+class FontPicker;
 class QLabel;
 class RibbonButton;
 class RibbonGroup;
@@ -38,6 +39,7 @@ private:
     QList<QAction *> m_objActions; // enabled only while an object is selected (and the document is editable)
     QAction *m_bold, *m_italic, *m_underline, *m_alignL, *m_alignC, *m_alignR, *m_undo, *m_redo, *m_cut, *m_copy;
     QAction *m_animPaneAct, *m_notesAct, *m_readMode;
+    FontPicker *m_fontBox;
     QComboBox *m_size, *m_transCombo, *m_transDur, *m_advance, *m_effect, *m_trigger, *m_animDur, *m_animDelay;
     RibbonButton *m_textBtn, *m_fillBtn, *m_lineBtn;
     QColor m_textColor = QColor("#E8663A"), m_fillColor = QColor("#3B82F6"), m_lineColor = QColor("#1E40AF");

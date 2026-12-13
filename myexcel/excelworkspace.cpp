@@ -117,9 +117,21 @@ void ExcelWorkspace::buildHome()
     connect(m_alignL, &QAction::triggered, this, [setAlign](bool on) { setAlign(1, on); });
     connect(m_alignC, &QAction::triggered, this, [setAlign](bool on) { setAlign(2, on); });
     connect(m_alignR, &QAction::triggered, this, [setAlign](bool on) { setAlign(3, on); });
+    auto mergeCenter = [this] {
+        if (auto *d = excelDoc()) {
+            d->mergeCells(true);
+            d->styleSelection([](CellStyle &s) { s.align = 2; }, tr("Center"));
+        }
+    };
+    auto *mergeMenu = new QMenu(this);
+    connect(mergeMenu->addAction(tr("Merge & Center")), &QAction::triggered, this, mergeCenter);
+    connect(mergeMenu->addAction(tr("Merge cells")), &QAction::triggered, this, [this] { if (auto *d = excelDoc()) d->mergeCells(true); });
+    connect(mergeMenu->addAction(tr("Unmerge cells")), &QAction::triggered, this, [this] { if (auto *d = excelDoc()) d->mergeCells(false); });
+    QAction *mergeAct = editAction(tr("Merge & Center"), QStringLiteral("merge-cells"));
+    connect(mergeAct, &QAction::triggered, this, mergeCenter);
     RibbonGroup *align = page->addGroup(tr("Alignment"));
     align->beginColumn();
-    align->addRow({ small(m_alignL), small(m_alignC), small(m_alignR) });
+    align->addRow({ small(m_alignL), small(m_alignC), small(m_alignR), small(mergeAct, mergeMenu) });
 
     // Number
     m_numFmt = new QComboBox;
@@ -134,6 +146,51 @@ void ExcelWorkspace::buildHome()
     num->beginColumn();
     num->addRow({ m_numFmt });
     num->addRow({ small(cur), small(pct) });
+
+    // Styles: conditional formatting and one-click cell styles
+    auto *condMenu = new QMenu(this);
+    const struct { const char *t; int kind; } rules[] = { { "Highlight cells greater than…", 0 }, { "Highlight cells less than…", 1 },
+                                                         { "Highlight cells equal to…", 2 }, { "Highlight cells containing text…", 3 } };
+    for (const auto &r : rules)
+        connect(condMenu->addAction(tr(r.t)), &QAction::triggered, this, [this, k = r.kind] { if (auto *d = excelDoc()) d->addConditionalRule(k); });
+    condMenu->addSeparator();
+    connect(condMenu->addAction(tr("Clear rules from sheet")), &QAction::triggered, this, [this] { if (auto *d = excelDoc()) d->clearConditionalRules(); });
+
+    auto *styleMenu = new QMenu(this);
+    const struct { const char *name, *fill, *fg; bool bold; } presets[] = {
+        { "Normal", nullptr, nullptr, false },   { "Good", "#C6EFCE", "#006100", false },  { "Bad", "#FFC7CE", "#9C0006", false },
+        { "Neutral", "#FFEB9C", "#9C5700", false }, { "Input", "#FFCC99", "#3F3F76", false }, { "Calculation", "#F2F2F2", "#FA7D00", true },
+        { "Heading", "#DCE3FF", "#1F2A6B", true }, { "Total", "#DCE3FF", nullptr, true } };
+    for (const auto &c : presets) {
+        const QString name = tr(c.name);
+        const QColor fill = c.fill ? QColor(QLatin1String(c.fill)) : QColor();
+        const QColor fg = c.fg ? QColor(QLatin1String(c.fg)) : QColor();
+        const bool bold = c.bold;
+        const bool reset = !c.fill && !c.fg && !c.bold;
+        connect(styleMenu->addAction(name), &QAction::triggered, this, [this, name, fill, fg, bold, reset] {
+            if (auto *d = excelDoc())
+                d->styleSelection([fill, fg, bold, reset](CellStyle &s) {
+                    if (reset) { s = CellStyle(); return; }
+                    s.bg = fill;
+                    s.fg = fg;
+                    s.bold = bold;
+                }, name);
+        });
+    }
+    RibbonGroup *stylesGroup = page->addGroup(tr("Styles"));
+    stylesGroup->addLarge(editAction(tr("Conditional\nformatting"), QStringLiteral("cond-format")), condMenu);
+    stylesGroup->addLarge(editAction(tr("Cell\nstyles"), QStringLiteral("palette")), styleMenu);
+
+    // Cells: insert and delete rows and columns
+    auto *insMenu = new QMenu(this);
+    auto *delMenu = new QMenu(this);
+    connect(insMenu->addAction(tr("Insert rows")), &QAction::triggered, this, [this] { if (auto *d = excelDoc()) d->insertDelete(true, true); });
+    connect(insMenu->addAction(tr("Insert columns")), &QAction::triggered, this, [this] { if (auto *d = excelDoc()) d->insertDelete(false, true); });
+    connect(delMenu->addAction(tr("Delete rows")), &QAction::triggered, this, [this] { if (auto *d = excelDoc()) d->insertDelete(true, false); });
+    connect(delMenu->addAction(tr("Delete columns")), &QAction::triggered, this, [this] { if (auto *d = excelDoc()) d->insertDelete(false, false); });
+    RibbonGroup *cellsGroup = page->addGroup(tr("Cells"));
+    cellsGroup->addLarge(editAction(tr("Insert"), QStringLiteral("row-below")), insMenu);
+    cellsGroup->addLarge(editAction(tr("Delete"), QStringLiteral("row-delete")), delMenu);
 
     // Editing
     QAction *sum = editAction(tr("AutoSum"), QStringLiteral("sigma"));

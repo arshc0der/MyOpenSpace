@@ -47,6 +47,7 @@ void drawBody(QPainter *p, const SlideObject &o)
     }
     if (o.type == SlideObject::Line || o.type == SlideObject::Image || o.text.isEmpty()) return;
     QFont f;
+    if (!o.fontFamily.isEmpty()) f.setFamily(o.fontFamily);
     f.setPixelSize(qMax(1, qRound(o.fontSize * 4.0 / 3.0))); // points -> px at 96 dpi
     f.setBold(o.bold);
     f.setItalic(o.italic);

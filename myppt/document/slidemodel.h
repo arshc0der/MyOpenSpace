@@ -52,6 +52,7 @@ struct SlideObject
     QColor line;              // invalid = no outline
     qreal lineWidth = 2;
     QString text;
+    QString fontFamily;       // empty = default UI font
     qreal fontSize = 24;      // points
     bool bold = false, italic = false, underline = false;
     QColor textColor;         // invalid = black

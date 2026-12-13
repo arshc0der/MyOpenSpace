@@ -2,6 +2,7 @@
 
 #include <QActionGroup>
 #include <QComboBox>
+#include <QGuiApplication>
 #include <QLabel>
 #include <QMenu>
 #include <QSignalBlocker>
@@ -10,6 +11,7 @@
 #include "myppt/document/ppdocument.h"
 #include "ui/ribbon/colormenu.h"
 #include "ui/ribbon/ribbon.h"
+#include "ui/widgets/fontpicker.h"
 #include "ui/widgets/statusbar.h"
 #include "ui/widgets/themeutil.h"
 
@@ -122,6 +124,11 @@ void PptWorkspace::buildHome()
     slides->addSmall(downSlide);
 
     // Font
+    m_fontBox = new FontPicker;
+    m_fontBox->setFixedSize(150, 26);
+    connect(m_fontBox, &FontPicker::fontPicked, this, [this](const QString &family) {
+        if (auto *d = pptDoc()) d->modifySelected([family](SlideObject &o) { o.fontFamily = family; }, tr("Font"));
+    });
     m_size = new QComboBox;
     m_size->setEditable(true);
     m_size->setFixedSize(68, 26);
@@ -145,7 +152,7 @@ void PptWorkspace::buildHome()
     m_textBtn = iconButton(font, textColor, textMenu);
     m_textBtn->setIndicatorColor(m_textColor);
     font->beginColumn();
-    font->addRow({ m_size });
+    font->addRow({ m_fontBox, m_size });
     font->addRow({ iconButton(font, m_bold), iconButton(font, m_italic), iconButton(font, m_underline), m_textBtn });
 
     // Paragraph
@@ -214,6 +221,11 @@ void PptWorkspace::buildHome()
     arr2->beginColumn();
     arr2->addSmall(dupObj);
     arr2->addSmall(delObj);
+
+    // Editing
+    QAction *replaceAct = makeAction(tr("Replace"), QStringLiteral("replace"), QKeySequence(QStringLiteral("Ctrl+H")), false, true);
+    connect(replaceAct, &QAction::triggered, this, [this] { if (auto *d = pptDoc()) d->replaceText(); });
+    page->addGroup(tr("Editing"))->addLarge(replaceAct);
 }
 
 // ------------------------------------------------------------------ Insert
@@ -399,7 +411,7 @@ void PptWorkspace::syncState()
     static const int adur[] = { 300, 600, 1000, 1500, 2000, 3000 }, adelay[] = { 0, 500, 1000, 2000 };
     auto indexOf = [](const int *arr, int n, int v) { for (int i = 0; i < n; ++i) if (arr[i] == v) return i; return 0; };
     {
-        QSignalBlocker b1(m_transCombo), b2(m_transDur), b3(m_advance), b4(m_effect), b5(m_trigger), b6(m_animDur), b7(m_animDelay), b8(m_size);
+        QSignalBlocker b1(m_transCombo), b2(m_transDur), b3(m_advance), b4(m_effect), b5(m_trigger), b6(m_animDur), b7(m_animDelay), b8(m_size), b9(m_fontBox);
         m_transCombo->setCurrentIndex(int(s.transition));
         m_transDur->setCurrentIndex(indexOf(durations, 6, s.transitionMs));
         m_advance->setCurrentIndex(indexOf(advances, 6, s.advanceAfterMs));
@@ -409,9 +421,10 @@ void PptWorkspace::syncState()
             m_animDur->setCurrentIndex(indexOf(adur, 6, s.obj.anim.durationMs));
             m_animDelay->setCurrentIndex(indexOf(adelay, 4, s.obj.anim.delayMs));
             m_size->setCurrentText(QString::number(s.obj.fontSize, 'g', 4));
+            m_fontBox->setCurrentFont(QFont(s.obj.fontFamily.isEmpty() ? QGuiApplication::font().family() : s.obj.fontFamily));
         }
     }
     for (QWidget *w : { static_cast<QWidget *>(m_transCombo), static_cast<QWidget *>(m_transDur), static_cast<QWidget *>(m_advance) }) w->setEnabled(editable);
-    for (QWidget *w : { static_cast<QWidget *>(m_effect), static_cast<QWidget *>(m_trigger), static_cast<QWidget *>(m_animDur), static_cast<QWidget *>(m_animDelay), static_cast<QWidget *>(m_size) })
+    for (QWidget *w : { static_cast<QWidget *>(m_effect), static_cast<QWidget *>(m_trigger), static_cast<QWidget *>(m_animDur), static_cast<QWidget *>(m_animDelay), static_cast<QWidget *>(m_size), static_cast<QWidget *>(m_fontBox) })
         w->setEnabled(editable && s.hasSel);
 }

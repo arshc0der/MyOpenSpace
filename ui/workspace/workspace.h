@@ -6,6 +6,7 @@
 class DocumentTabBar;
 class FadeStack;
 class OfficeStatusBar;
+class PillButton;
 class Ribbon;
 class ViewBanner;
 class QAction;
@@ -50,11 +51,16 @@ public:
     void newDocument();
     void openFile(const QString &path, bool viewMode);
     bool requestCloseAll();
+    void saveCurrent();
+    void undoCurrent();
+    void redoCurrent();
+    void publishDocumentInfo();   // re-emits documentInfoChanged for the current tab
     void setFocusMode(bool on);   // hides tabs, ribbon and status bar for distraction-free work
     bool focusMode() const { return m_focusMode; }
 
 signals:
     void allDocumentsClosed();
+    void documentInfoChanged(const QString &name, bool modified);
     void openFilesRequested(const QStringList &paths);
 
 protected:
@@ -78,9 +84,14 @@ protected:
 private:
     void onTabChanged(int i);
     void updateBanner();
+    void showModeMenu();
+    void showShareMenu();
+    void triggerNamed(const QString &text);
 
     ApplicationManager::AppId m_id;
     DocumentTabBar *m_tabs;
+    PillButton *m_modeBtn;
+    PillButton *m_shareBtn;
     FadeStack *m_stack;
     ViewBanner *m_banner;
     bool m_closingAll = false;

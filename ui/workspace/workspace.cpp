@@ -1,6 +1,12 @@
 #include "workspace.h"
 
 #include <QAction>
+#include <QClipboard>
+#include <QDesktopServices>
+#include <QDir>
+#include <QGuiApplication>
+#include <QMenu>
+#include <QUrl>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -19,6 +25,7 @@
 #include "ui/widgets/commandsearch.h"
 #include "ui/widgets/documenttabbar.h"
 #include "ui/widgets/fadestack.h"
+#include "ui/widgets/menustyle.h"
 #include "ui/widgets/pillbutton.h"
 #include "ui/widgets/statusbar.h"
 #include "ui/widgets/themeutil.h"
@@ -65,6 +72,12 @@ Workspace::Workspace(ApplicationManager::AppId id, QWidget *parent) : QWidget(pa
     m_ribbon = new Ribbon(this);
     auto *search = new CommandSearch(this, m_ribbon);
     m_ribbon->setCornerWidget(search);
+    m_modeBtn = new PillButton(tr("Editing"), QStringLiteral("edit"), false, m_ribbon);
+    m_shareBtn = new PillButton(tr("Share"), QStringLiteral("export"), true, m_ribbon);
+    m_ribbon->setCornerWidget(m_modeBtn);
+    m_ribbon->setCornerWidget(m_shareBtn);
+    connect(m_modeBtn, &PillButton::clicked, this, &Workspace::showModeMenu);
+    connect(m_shareBtn, &PillButton::clicked, this, &Workspace::showShareMenu);
     auto *searchKey = new QShortcut(QKeySequence(QStringLiteral("Alt+Q")), this);
     connect(searchKey, &QShortcut::activated, search, &CommandSearch::activate);
     m_banner = new ViewBanner(this);
@@ -125,8 +138,8 @@ DocumentView *Workspace::addDocument(DocumentView *doc)
     m_stack->addWidget(doc);
     const int idx = m_tabs->addTab(doc->displayName());
     auto indexOfDoc = [this, doc] { for (int i = 0; i < m_stack->count(); ++i) if (m_stack->widget(i) == doc) return i; return -1; };
-    connect(doc, &DocumentView::titleChanged, this, [this, doc, indexOfDoc] { m_tabs->setTabTitle(indexOfDoc(), doc->displayName()); });
-    connect(doc, &DocumentView::modifiedChanged, this, [this, doc, indexOfDoc] { m_tabs->setTabModified(indexOfDoc(), doc->isModified()); });
+    connect(doc, &DocumentView::titleChanged, this, [this, doc, indexOfDoc] { m_tabs->setTabTitle(indexOfDoc(), doc->displayName()); if (doc == currentDocument()) publishDocumentInfo(); });
+    connect(doc, &DocumentView::modifiedChanged, this, [this, doc, indexOfDoc] { m_tabs->setTabModified(indexOfDoc(), doc->isModified()); if (doc == currentDocument()) publishDocumentInfo(); });
     connect(doc, &DocumentView::viewModeChanged, this, [this, doc] { if (doc == currentDocument()) { updateBanner(); updateEditability(); } });
     connect(doc, &DocumentView::stateChanged, this, [this, doc] { if (doc == currentDocument()) syncState(); });
     connect(doc, &DocumentView::statusChanged, this, [this, doc] { if (doc == currentDocument()) syncStatus(); });
@@ -177,12 +190,14 @@ void Workspace::onTabChanged(int i)
     d->activated();
     syncState();
     syncStatus();
+    publishDocumentInfo();
 }
 
 void Workspace::updateBanner()
 {
     DocumentView *d = currentDocument();
     m_banner->setVisible(d && d->isViewMode());
+    m_modeBtn->setText(d && d->isViewMode() ? tr("Viewing") : tr("Editing"));
 }
 
 void Workspace::updateEditability()
@@ -215,7 +230,76 @@ bool Workspace::closeDocumentAt(int i)
     m_tabs->removeTab(i);
     d->deleteLater();
     if (m_tabs->count() == 0 && !m_closingAll) emit allDocumentsClosed();
+    publishDocumentInfo();
     return true;
+}
+
+void Workspace::publishDocumentInfo()
+{
+    DocumentView *d = currentDocument();
+    emit documentInfoChanged(d ? d->displayName() : QString(), d && d->isModified());
+}
+
+void Workspace::saveCurrent()
+{
+    if (DocumentView *d = currentDocument()) d->save();
+}
+
+void Workspace::triggerNamed(const QString &text)
+{
+    const auto acts = actions();
+    for (QAction *a : acts)
+        if (a->text() == text && a->isEnabled()) { a->trigger(); return; }
+}
+
+void Workspace::undoCurrent() { triggerNamed(tr("Undo")); }
+void Workspace::redoCurrent() { triggerNamed(tr("Redo")); }
+
+void Workspace::showModeMenu()
+{
+    DocumentView *d = currentDocument();
+    if (!d) return;
+    auto *menu = new QMenu(this);
+    MenuStyle::apply(menu);
+    QAction *edit = menu->addAction(tr("Editing"));
+    QAction *view = menu->addAction(tr("Viewing"));
+    edit->setCheckable(true);
+    view->setCheckable(true);
+    edit->setChecked(!d->isViewMode());
+    view->setChecked(d->isViewMode());
+    QAction *chosen = menu->exec(m_modeBtn->mapToGlobal(QPoint(0, m_modeBtn->height() + 2)));
+    if (chosen == edit) d->setViewMode(false);
+    else if (chosen == view) d->setViewMode(true);
+    menu->deleteLater();
+}
+
+void Workspace::showShareMenu()
+{
+    DocumentView *d = currentDocument();
+    if (!d) return;
+    const QString path = d->filePath();
+    auto *menu = new QMenu(this);
+    MenuStyle::apply(menu);
+    QAction *copy = menu->addAction(tr("Copy file path"));
+    QAction *folder = menu->addAction(tr("Show in folder"));
+    QAction *mail = menu->addAction(tr("Email a link…"));
+    menu->addSeparator();
+    QAction *saveAs = menu->addAction(tr("Save as…"));
+    for (QAction *a : { copy, folder, mail }) a->setEnabled(!path.isEmpty()); // a file that was never saved has no path yet
+    const QPoint at = m_shareBtn->mapToGlobal(QPoint(m_shareBtn->width() - menu->sizeHint().width(), m_shareBtn->height() + 2));
+    QAction *chosen = menu->exec(at);
+    if (chosen == copy) {
+        QGuiApplication::clipboard()->setText(QDir::toNativeSeparators(path));
+    } else if (chosen == folder) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(path).absolutePath()));
+    } else if (chosen == mail) {
+        const QString subject = QString::fromUtf8(QUrl::toPercentEncoding(d->displayName()));
+        const QString body = QString::fromUtf8(QUrl::toPercentEncoding(QDir::toNativeSeparators(path)));
+        QDesktopServices::openUrl(QUrl(QStringLiteral("mailto:?subject=%1&body=%2").arg(subject, body)));
+    } else if (chosen == saveAs) {
+        d->saveAs();
+    }
+    menu->deleteLater();
 }
 
 bool Workspace::requestCloseAll()

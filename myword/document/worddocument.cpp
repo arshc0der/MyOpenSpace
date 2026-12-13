@@ -27,6 +27,7 @@
 #include <QStringConverter>
 #include <QTextCursor>
 #include <QTextDocument>
+#include <QTextOption>
 #include <QTextDocumentWriter>
 #include <QTextEdit>
 #include <QTextList>
@@ -699,4 +700,14 @@ void WordDocument::showContextMenu()
     add(&menu, QStringLiteral("find"), tr("Find and replace…\tCtrl+H"), true, [this] { m_find->open(true); });
     add(&menu, QStringLiteral("align-justify"), tr("Select all\tCtrl+A"), true, [this] { m_edit->selectAll(); });
     menu.exec(QCursor::pos()); // QCursor::pos() because the editor lives inside a graphics proxy
+}
+
+void WordDocument::setShowMarks(bool on)
+{
+    m_showMarks = on;
+    QTextDocument *doc = m_edit->document();
+    QTextOption opt = doc->defaultTextOption();
+    const QTextOption::Flags marks = QTextOption::ShowTabsAndSpaces | QTextOption::ShowLineAndParagraphSeparators;
+    opt.setFlags(on ? (opt.flags() | marks) : (opt.flags() & ~marks));
+    doc->setDefaultTextOption(opt);
 }

@@ -5,6 +5,12 @@
 #include "ui/widgets/menustyle.h"
 
 #include <QApplication>
+#include <QCheckBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QLineEdit>
+#include <QPushButton>
 #include <QBuffer>
 #include <QClipboard>
 #include <QFileDialog>
@@ -479,6 +485,42 @@ void PptDocument::modifyAllSlides(const std::function<void(Slide &)> &fn, const 
     for (int i = 0; i < m_deck.slides.size(); ++i) fn(m_deck.slides[i]);
     rebuildThumbs();
     afterEdit();
+}
+
+void PptDocument::replaceText()
+{
+    if (m_viewMode) return;
+    QDialog dlg(this);
+    dlg.setWindowTitle(tr("Replace"));
+    auto *form = new QFormLayout(&dlg);
+    auto *find = new QLineEdit(&dlg);
+    auto *repl = new QLineEdit(&dlg);
+    auto *matchCase = new QCheckBox(tr("Match case"), &dlg);
+    form->addRow(tr("Find what:"), find);
+    form->addRow(tr("Replace with:"), repl);
+    form->addRow(matchCase);
+    auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    bb->button(QDialogButtonBox::Ok)->setText(tr("Replace all"));
+    form->addRow(bb);
+    connect(bb, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+    connect(bb, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    find->setFocus();
+    if (dlg.exec() != QDialog::Accepted || find->text().isEmpty()) return;
+
+    const QString from = find->text(), to = repl->text();
+    const Qt::CaseSensitivity cs = matchCase->isChecked() ? Qt::CaseSensitive : Qt::CaseInsensitive;
+    int count = 0;
+    for (const Slide &s : std::as_const(m_deck.slides))
+        for (const SlideObject &o : s.objects) count += o.text.count(from, cs);
+    if (count == 0) {
+        emit message(tr("No matches found."), 0);
+        return;
+    }
+    modifyAllSlides([&](Slide &s) {
+        for (SlideObject &o : s.objects)
+            if (!o.text.isEmpty()) o.text.replace(from, to, cs);
+    }, tr("Replace text"));
+    emit message(tr("Replaced %n occurrence(s).", "", count), 1);
 }
 
 void PptDocument::duplicateObject()

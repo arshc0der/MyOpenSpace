@@ -11,6 +11,7 @@ public:
     qreal hover() const { return m_hover; }
     void setHover(qreal v) { m_hover = v; update(); }
     QSize sizeHint() const override;
+    void setText(const QString &text) { m_text = text; updateGeometry(); update(); }
 
 signals:
     void clicked();

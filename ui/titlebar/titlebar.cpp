@@ -26,10 +26,19 @@ TitleBar::TitleBar(QWidget *parent) : QWidget(parent)
     m_min = new IconButton(QStringLiteral("minimize"), tr("Minimize"), this);
     m_max = new IconButton(QStringLiteral("maximize"), tr("Maximize"), this);
     m_close = new IconButton(QStringLiteral("close"), tr("Close"), this);
-    for (IconButton *b : { m_back, m_help, m_settings, m_theme, m_min, m_max, m_close }) b->setOnChrome(true);
-    for (QLabel *l : { m_logo, m_brand, m_context }) l->setAttribute(Qt::WA_TransparentForMouseEvents);
+    m_qSave = new IconButton(QStringLiteral("save"), tr("Save (Ctrl+S)"), this);
+    m_qUndo = new IconButton(QStringLiteral("undo"), tr("Undo (Ctrl+Z)"), this);
+    m_qRedo = new IconButton(QStringLiteral("redo"), tr("Redo (Ctrl+Y)"), this);
+    m_doc = new QLabel(this);
+    for (IconButton *b : { m_back, m_help, m_settings, m_theme, m_min, m_max, m_close, m_qSave, m_qUndo, m_qRedo }) b->setOnChrome(true);
+    for (QLabel *l : { m_logo, m_brand, m_context, m_doc }) l->setAttribute(Qt::WA_TransparentForMouseEvents);
     m_back->hide();
     m_context->hide();
+    m_qSave->hide();
+    m_qUndo->hide();
+    m_qRedo->hide();
+    m_doc->hide();
+    m_doc->setFont(theme.uiFont(Design::Type::body));
     m_brand->setFont(theme.uiFont(Design::Type::body, QFont::DemiBold));
     m_context->setFont(theme.uiFont(Design::Type::body));
 
@@ -40,6 +49,12 @@ TitleBar::TitleBar(QWidget *parent) : QWidget(parent)
     row->addWidget(m_logo);
     row->addWidget(m_brand);
     row->addWidget(m_context);
+    row->addSpacing(Design::Space::md);
+    row->addWidget(m_qSave);
+    row->addWidget(m_qUndo);
+    row->addWidget(m_qRedo);
+    row->addStretch(1);
+    row->addWidget(m_doc);
     row->addStretch(1);
     row->addWidget(m_help);
     row->addWidget(m_settings);
@@ -49,6 +64,9 @@ TitleBar::TitleBar(QWidget *parent) : QWidget(parent)
     row->addWidget(m_max);
     row->addWidget(m_close);
 
+    connect(m_qSave, &IconButton::clicked, this, &TitleBar::saveRequested);
+    connect(m_qUndo, &IconButton::clicked, this, &TitleBar::undoRequested);
+    connect(m_qRedo, &IconButton::clicked, this, &TitleBar::redoRequested);
     connect(m_back, &IconButton::clicked, this, &TitleBar::backRequested);
     connect(m_theme, &IconButton::clicked, &theme, &ThemeManager::toggleLightDark);
     connect(m_help, &IconButton::clicked, this, &TitleBar::aboutRequested);
@@ -65,6 +83,7 @@ void TitleBar::refreshTheme()
     const auto &theme = ThemeManager::instance();
     const Palette &pal = theme.palette();
     setTextColor(m_brand, pal.chromeText);
+    setTextColor(m_doc, pal.chromeText);
     QColor sec = pal.chromeText;
     sec.setAlphaF(0.75);
     setTextColor(m_context, sec);
@@ -94,6 +113,13 @@ void TitleBar::setContext(const QString &appName)
     m_back->setVisible(!appName.isEmpty());
     m_context->setVisible(!appName.isEmpty());
     m_context->setText(QStringLiteral("›  ") + appName);
+    for (QWidget *w : { static_cast<QWidget *>(m_qSave), static_cast<QWidget *>(m_qUndo), static_cast<QWidget *>(m_qRedo), static_cast<QWidget *>(m_doc) }) w->setVisible(!appName.isEmpty());
+    if (appName.isEmpty()) m_doc->clear();
+}
+
+void TitleBar::setDocumentInfo(const QString &name, bool modified)
+{
+    m_doc->setText(name.isEmpty() ? QString() : name + (modified ? tr("  •  Edited") : tr("  •  Saved")));
 }
 
 void TitleBar::setMaximizedState(bool maximized)

@@ -18,6 +18,29 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the full list.
 
 ---
 
+## [0.8.0]
+
+### Added
+- **Office-style look** for MyWord, MyExcel and MyPowerPoint: a light, neutral title bar, a rounded ribbon card, and quick-access *Save*, *Undo* and *Redo* buttons with the document name and its *Saved / Edited* state in the title bar.
+- **Editing mode** and **Share** buttons next to the ribbon tabs in all three apps. *Editing / Viewing* switches the read-only mode; *Share* can copy the file path, show the file in its folder, start an email, or save a copy.
+- **MyWord**
+  - Searchable **font picker** with live filtering and a themed scroll bar.
+  - **Styles gallery** with live previews (Normal, Title, Heading 1–3, Quote).
+  - **Show/Hide ¶** to display paragraph marks, spaces and tabs.
+  - Pages now show as separate sheets with a gap between them, and *Ctrl+Enter* inserts a page break.
+- **MyExcel**
+  - *Home → Styles* with **Conditional formatting** and **Cell styles** (Good, Bad, Neutral, Heading, Total…).
+  - *Home → Cells* with insert/delete rows and columns, and *Merge & Center* in *Alignment*.
+- **MyPowerPoint**
+  - **Font picker** for text in shapes, saved to and read from PPTX.
+  - *Home → Editing* with **Replace…** across every slide.
+  - Text is edited **in place** on the slide with a single click.
+
+### Changed
+- New application logo and installer artwork; the project is now called MyOpenSpace.
+
+---
+
 ## [0.7.0]
 
 ### Added

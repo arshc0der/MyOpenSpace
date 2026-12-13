@@ -1,5 +1,7 @@
 #include "thememanager.h"
 
+#include "designtokens.h"
+
 #include <QGuiApplication>
 #include <QPalette>
 #include <QSettings>
@@ -83,8 +85,9 @@ void ThemeManager::apply()
     if (m_app) {
         accent = ApplicationManager::info(*m_app).accent;
         if (m_dark) accent = accent.lighter(125);
-        p.chrome = m_dark ? ApplicationManager::info(*m_app).accent.darker(170) : ApplicationManager::info(*m_app).accent;
-        p.chromeText = Qt::white;
+        // Office-style neutral chrome: the title bar, tab row and status bar are a faint tint of the app colour.
+        p.chrome = Design::mix(p.window, accent, m_dark ? 0.12 : 0.07);
+        p.chromeText = p.text;
     } else {
         p.chrome = p.window;
         p.chromeText = p.text;

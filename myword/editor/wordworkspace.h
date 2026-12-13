@@ -4,6 +4,7 @@
 class ColorMenu;
 class IconButton;
 class QComboBox;
+class StyleGallery;
 class FontPicker;
 class QLabel;
 class QSlider;
@@ -39,7 +40,9 @@ private:
     QAction *m_alignL, *m_alignC, *m_alignR, *m_alignJ, *m_undo, *m_redo, *m_cut, *m_copy, *m_pageNumbers, *m_viewMode, *m_rulerAct, *m_typewriterAct;
     int m_goal = 0; // word-count goal, 0 = none (stored in settings)
     FontPicker *m_fontBox;
-    QComboBox *m_sizeBox, *m_styleBox;
+    QComboBox *m_sizeBox;
+    StyleGallery *m_styleBox;
+    QAction *m_marksAct;
     RibbonButton *m_colorBtn, *m_highlightBtn;
     QColor m_textColor = QColor("#C00000"), m_highlightColor = QColor("#FFFF00");
     QLabel *m_pageLabel, *m_wordsLabel, *m_modeLabel, *m_zoomLabel;

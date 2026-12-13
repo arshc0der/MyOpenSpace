@@ -164,10 +164,11 @@ void RibbonTabStrip::keyPressEvent(QKeyEvent *e)
 Ribbon::Ribbon(QWidget *parent) : QWidget(parent)
 {
     auto *col = new QVBoxLayout(this);
-    col->setContentsMargins(0, 0, 0, 0);
+    col->setContentsMargins(8, 0, 8, 8);
     col->setSpacing(0);
     m_topRow = new QHBoxLayout;
-    m_topRow->setContentsMargins(0, 0, 8, 0);
+    m_topRow->setContentsMargins(0, 0, 0, 0);
+    m_topRow->setSpacing(6);
     m_strip = new RibbonTabStrip(this);
     m_topRow->addWidget(m_strip, 1);
     col->addLayout(m_topRow);
@@ -192,7 +193,10 @@ void Ribbon::paintEvent(QPaintEvent *)
 {
     const Palette &pal = ThemeManager::instance().palette();
     QPainter p(this);
-    p.fillRect(rect(), pal.surface);
-    p.setPen(pal.border);
-    p.drawLine(0, height() - 1, width(), height() - 1);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.fillRect(rect(), pal.chrome); // tab row and ribbon sit on the same tint as the title bar
+    const QRectF card = QRectF(m_pages->geometry()).adjusted(0.5, 0.5, -0.5, -0.5);
+    p.setPen(QPen(pal.border, 1));
+    p.setBrush(pal.surface);
+    p.drawRoundedRect(card, 10, 10); // the ribbon itself is a rounded card
 }

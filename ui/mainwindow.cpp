@@ -25,6 +25,7 @@
 #include "myword/document/worddocument.h"
 #include "myword/editor/wordworkspace.h"
 #include "titlebar/titlebar.h"
+#include "workspace/workspace.h"
 #include "widgets/fadestack.h"
 #include "widgets/toast.h"
 
@@ -84,6 +85,9 @@ MainWindow::MainWindow()
     connect(m_titleBar, &TitleBar::maximizeToggleRequested, this, &MainWindow::toggleMaximize);
     connect(m_titleBar, &TitleBar::closeRequested, this, &QWidget::close);
     connect(m_titleBar, &TitleBar::backRequested, &apps, &ApplicationManager::goHome);
+    connect(m_titleBar, &TitleBar::saveRequested, this, [this] { if (Workspace *w = activeWorkspace()) w->saveCurrent(); });
+    connect(m_titleBar, &TitleBar::undoRequested, this, [this] { if (Workspace *w = activeWorkspace()) w->undoCurrent(); });
+    connect(m_titleBar, &TitleBar::redoRequested, this, [this] { if (Workspace *w = activeWorkspace()) w->redoCurrent(); });
     connect(m_titleBar, &TitleBar::aboutRequested, this, [this] { AppDialogs::showAbout(this); });
     connect(m_titleBar, &TitleBar::settingsRequested, this, [this] { AppDialogs::showSettings(this); });
     connect(&apps, &ApplicationManager::navigationChanged, this, &MainWindow::onNavigationChanged);
@@ -107,6 +111,7 @@ WordWorkspace *MainWindow::ensureWord()
         m_stack->addWidget(m_word);
         connect(m_word, &Workspace::allDocumentsClosed, &ApplicationManager::instance(), &ApplicationManager::goHome);
         connect(m_word, &Workspace::openFilesRequested, this, &MainWindow::openFiles);
+        trackInfo(m_word);
     }
     return m_word;
 }
@@ -118,6 +123,7 @@ ExcelWorkspace *MainWindow::ensureExcel()
         m_stack->addWidget(m_excel);
         connect(m_excel, &Workspace::allDocumentsClosed, &ApplicationManager::instance(), &ApplicationManager::goHome);
         connect(m_excel, &Workspace::openFilesRequested, this, &MainWindow::openFiles);
+        trackInfo(m_excel);
     }
     return m_excel;
 }
@@ -129,8 +135,27 @@ PptWorkspace *MainWindow::ensurePpt()
         m_stack->addWidget(m_ppt);
         connect(m_ppt, &Workspace::allDocumentsClosed, &ApplicationManager::instance(), &ApplicationManager::goHome);
         connect(m_ppt, &Workspace::openFilesRequested, this, &MainWindow::openFiles);
+        trackInfo(m_ppt);
     }
     return m_ppt;
+}
+
+Workspace *MainWindow::activeWorkspace() const
+{
+    const auto &mgr = ApplicationManager::instance();
+    if (mgr.atHome()) return nullptr;
+    switch (mgr.currentApp()) {
+    case ApplicationManager::AppId::Word: return m_word;
+    case ApplicationManager::AppId::Excel: return m_excel;
+    default: return m_ppt;
+    }
+}
+
+void MainWindow::trackInfo(Workspace *w)
+{
+    connect(w, &Workspace::documentInfoChanged, this, [this, w](const QString &name, bool modified) {
+        if (w == activeWorkspace()) m_titleBar->setDocumentInfo(name, modified);
+    });
 }
 
 void MainWindow::onNavigationChanged()
@@ -139,6 +164,7 @@ void MainWindow::onNavigationChanged()
     if (mgr.atHome()) {
         ThemeManager::instance().setActiveApp(std::nullopt);
         m_titleBar->setContext({});
+        m_titleBar->setDocumentInfo({}, false);
         m_stack->fadeTo(m_launcher);
         return;
     }
@@ -160,6 +186,7 @@ void MainWindow::onNavigationChanged()
         page = m_ppt;
     }
     m_stack->fadeTo(page);
+    if (Workspace *w = activeWorkspace()) w->publishDocumentInfo();
 }
 
 void MainWindow::openFileDialog()

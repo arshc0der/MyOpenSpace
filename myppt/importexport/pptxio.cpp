@@ -64,7 +64,9 @@ QString paragraphsXml(const SlideObject &o)
             out += QStringLiteral("<a:r><a:rPr lang=\"en-US\" sz=\"%1\" b=\"%2\" i=\"%3\"%4 dirty=\"0\">%5</a:rPr><a:t>%6</a:t></a:r>")
                        .arg(sz).arg(o.bold ? 1 : 0).arg(o.italic ? 1 : 0)
                        .arg(o.underline ? QStringLiteral(" u=\"sng\"") : QString())
-                       .arg(fillXml(o.textColor.isValid() ? o.textColor : QColor(Qt::black)), esc(ln));
+                       .arg(fillXml(o.textColor.isValid() ? o.textColor : QColor(Qt::black))
+                                + (o.fontFamily.isEmpty() ? QString() : QStringLiteral("<a:latin typeface=\"%1\"/>").arg(esc(o.fontFamily))),
+                            esc(ln));
         }
         out += QStringLiteral("</a:p>");
     }
@@ -403,6 +405,9 @@ bool parseShape(QXmlStreamReader &x, const QString &kind, qreal sx, qreal sy, co
                     const QString u = attrStr(a, "u");
                     o.underline = !u.isEmpty() && u != QLatin1String("none");
                 }
+            } else if (n == QLatin1String("latin") && inRPr && o.fontFamily.isEmpty()) {
+                const QString face = attrStr(a, "typeface");
+                if (!face.isEmpty() && !face.startsWith(QLatin1Char('+'))) o.fontFamily = face; // "+mn-lt" etc. are theme fonts
             } else if (n == QLatin1String("t") && inTx) {
                 para += x.readElementText();
                 --depth;

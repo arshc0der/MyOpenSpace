@@ -90,6 +90,8 @@ public:
     void setCellShading(const QColor &c, bool clear = false);
     void setTypewriter(bool on);
     bool typewriter() const;
+    void setShowMarks(bool on);   // paragraph marks, spaces and tabs
+    bool showMarks() const { return m_showMarks; }
     void showContextMenu();                              // 1st call copies the format, 2nd call applies it
     void insertPageBreak();
     void tableOp(int op); // 0 row above,1 row below,2 col left,3 col right,4 del row,5 del col,6 merge
@@ -114,4 +116,5 @@ private:
     QTimer m_statsTimer;
     QTextCharFormat m_painterFormat;
     bool m_hasPainter = false;
+    bool m_showMarks = false;
 };
