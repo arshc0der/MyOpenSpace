@@ -170,6 +170,22 @@ void PageView::drawBackground(QPainter *p, const QRectF &rect)
         }
         p->setBrush(Qt::white);
         p->drawRect(sheet);
+
+        if (!m_ps.headerText.isEmpty() || !m_ps.footerText.isEmpty()) { // header and footer text in the page margins
+            const QMarginsF mg = m_ps.marginsPx();
+            const qreal textW = page.width() - mg.left() - mg.right();
+            auto expand = [this, k](QString t) {
+                t.replace(QLatin1String("{pages}"), QString::number(m_pages));
+                t.replace(QLatin1String("{page}"), QString::number(k + 1));
+                return t;
+            };
+            p->setPen(QColor(110, 110, 110));
+            p->setFont(QFont(QStringLiteral("Arial"), 9));
+            if (!m_ps.headerText.isEmpty())
+                p->drawText(QRectF(mg.left(), sheet.top() + mg.top() * 0.2, textW, mg.top() * 0.6), Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextWordWrap, expand(m_ps.headerText));
+            if (!m_ps.footerText.isEmpty())
+                p->drawText(QRectF(mg.left(), sheet.bottom() - mg.bottom() * 0.8, textW, mg.bottom() * 0.6), Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextWordWrap, expand(m_ps.footerText));
+        }
     }
 }
 

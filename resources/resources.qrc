@@ -3,6 +3,13 @@
         <file>logo.png</file>
         <file>icons/alert.svg</file>
         <file>icons/pilcrow.svg</file>
+        <file>icons/wrap.svg</file>
+        <file>icons/shadow.svg</file>
+        <file>icons/rtl.svg</file>
+        <file>icons/font-grow.svg</file>
+        <file>icons/font-shrink.svg</file>
+        <file>icons/font-spacing.svg</file>
+        <file>icons/cleanup.svg</file>
         <file>icons/align-center.svg</file>
         <file>icons/align-justify.svg</file>
         <file>icons/align-left.svg</file>

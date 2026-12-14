@@ -10,6 +10,15 @@ namespace SlidePainter {
 namespace {
 void drawBody(QPainter *p, const SlideObject &o)
 {
+    if (o.shadow && o.fill.isValid() && o.type != SlideObject::Line && o.type != SlideObject::Image) {
+        SlideObject sh = o; // the shadow is the same shape, offset and translucent
+        sh.shadow = false;
+        sh.text.clear();
+        sh.line = QColor();
+        sh.fill = QColor(0, 0, 0, 70);
+        sh.rect.translate(5, 6);
+        drawBody(p, sh);
+    }
     const QRectF r = o.rect;
     if (o.line.isValid() && o.lineWidth > 0) p->setPen(QPen(o.line, o.lineWidth, Qt::SolidLine, Qt::SquareCap, Qt::MiterJoin));
     else p->setPen(Qt::NoPen);

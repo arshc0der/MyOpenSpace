@@ -1,6 +1,7 @@
 #pragma once
 #include <QMarginsF>
 #include <QSizeF>
+#include <QString>
 
 // Page geometry shared by the editor, DOCX import/export and PDF export (96 dpi pixel units on screen).
 struct PageSetup {
@@ -8,6 +9,7 @@ struct PageSetup {
     bool landscape = false;
     double marginLeftMm = 25.4, marginTopMm = 25.4, marginRightMm = 25.4, marginBottomMm = 25.4;
     bool pageNumbers = false;             // drawn in the footer of exported PDFs
+    QString headerText, footerText;       // shown on every page; {page} and {pages} are replaced by numbers
 
     static double mmToPx(double mm) { return mm * 96.0 / 25.4; }
     QSizeF pageSizePx() const { return landscape ? QSizeF(mmToPx(heightMm), mmToPx(widthMm)) : QSizeF(mmToPx(widthMm), mmToPx(heightMm)); }

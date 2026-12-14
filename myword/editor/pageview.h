@@ -21,6 +21,7 @@ public:
     void setZoom(qreal z);
     void fitWidth();
     int pageCount() const;
+    qreal pageStep() const { return m_pageStep; } // distance between the tops of two pages
     int pageOfCursor() const;
     void ensureCursorVisible();
     void setTypewriter(bool on) { m_typewriter = on; }

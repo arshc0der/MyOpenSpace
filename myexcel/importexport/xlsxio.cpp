@@ -74,7 +74,12 @@ QByteArray write(const QStringList &names, const QList<const Sheet *> &sheets)
         }
         static const int fmtIds[6] = { 0, 4, 10, 165, 164, 49 };
         xfs += QStringLiteral("<xf numFmtId=\"%1\" fontId=\"%2\" fillId=\"%3\" borderId=\"0\" xfId=\"0\" applyNumberFormat=\"1\" applyFont=\"1\" applyFill=\"1\" applyAlignment=\"1\">").arg(fmtIds[qBound(0, s.numFmt, 5)]).arg(fi).arg(fl);
-        if (s.align) xfs += QStringLiteral("<alignment horizontal=\"%1\"/>").arg(s.align == 1 ? QStringLiteral("left") : s.align == 2 ? QStringLiteral("center") : QStringLiteral("right"));
+        if (s.align || s.wrap) {
+            xfs += QStringLiteral("<alignment");
+            if (s.align) xfs += QStringLiteral(" horizontal=\"%1\"").arg(s.align == 1 ? QStringLiteral("left") : s.align == 2 ? QStringLiteral("center") : QStringLiteral("right"));
+            if (s.wrap) xfs += QStringLiteral(" wrapText=\"1\"");
+            xfs += QStringLiteral("/>");
+        }
         xfs += QStringLiteral("</xf>");
     }
     const QString stylesXml = QString::fromLatin1(kHeader)
@@ -113,7 +118,7 @@ QByteArray write(const QStringList &names, const QList<const Sheet *> &sheets)
 
 // ------------------------------------------------------------------ read
 namespace {
-struct Xf { int numFmt = 0, font = 0, fill = 0, align = 0; };
+struct Xf { int numFmt = 0, font = 0, fill = 0, align = 0; bool wrap = false; };
 struct FontInfo { bool b = false, i = false, u = false; QColor color; };
 
 int mapNumFmt(int id, const QString &code)
@@ -201,6 +206,8 @@ bool read(const QByteArray &data, QList<SheetData> &out, QString *error)
                 } else if (n == QLatin1String("alignment") && inCellXfs && !xfs.isEmpty()) {
                     const QString h = r.attributes().value(QStringLiteral("horizontal")).toString();
                     xfs.last().align = h == QLatin1String("left") ? 1 : h == QLatin1String("center") ? 2 : h == QLatin1String("right") ? 3 : 0;
+                    const QString wrapAttr = r.attributes().value(QStringLiteral("wrapText")).toString();
+                    xfs.last().wrap = wrapAttr == QLatin1String("1") || wrapAttr == QLatin1String("true");
                 }
             } else if (r.isEndElement() && r.name() == QLatin1String("cellXfs")) inCellXfs = false;
         }
@@ -212,6 +219,7 @@ bool read(const QByteArray &data, QList<SheetData> &out, QString *error)
         if (x.font >= 0 && x.font < fonts.size()) { s.bold = fonts[x.font].b; s.italic = fonts[x.font].i; s.underline = fonts[x.font].u; s.fg = fonts[x.font].color; }
         if (x.fill >= 2 && x.fill < fills.size()) s.bg = fills[x.fill];
         s.align = x.align;
+        s.wrap = x.wrap;
         s.numFmt = mapNumFmt(x.numFmt, numFmts.value(x.numFmt));
         return s;
     };

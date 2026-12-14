@@ -35,6 +35,13 @@ QString fillXml(const QColor &c)
     return c.isValid() ? QStringLiteral("<a:solidFill><a:srgbClr val=\"%1\"/></a:solidFill>").arg(hex(c)) : QStringLiteral("<a:noFill/>");
 }
 
+QString shadowXml(const SlideObject &o)
+{
+    if (!o.shadow) return QString();
+    return QStringLiteral("<a:effectLst><a:outerShdw blurRad=\"63500\" dist=\"38100\" dir=\"2700000\" algn=\"tl\" rotWithShape=\"0\">"
+                          "<a:srgbClr val=\"000000\"><a:alpha val=\"35000\"/></a:srgbClr></a:outerShdw></a:effectLst>");
+}
+
 QString lineXml(const SlideObject &o)
 {
     if (!o.line.isValid() || o.lineWidth <= 0) return QStringLiteral("<a:ln><a:noFill/></a:ln>");
@@ -94,7 +101,7 @@ QString shapeXml(const SlideObject &o, int id, const QString &imageRid)
     return QStringLiteral("<p:sp><p:nvSpPr><p:cNvPr id=\"%1\" name=\"%2\"/><p:cNvSpPr%3/><p:nvPr/></p:nvSpPr>"
                           "<p:spPr>%4<a:prstGeom prst=\"%5\"><a:avLst/></a:prstGeom>%6%7</p:spPr>"
                           "<p:txBody><a:bodyPr wrap=\"square\" lIns=\"95250\" tIns=\"57150\" rIns=\"95250\" bIns=\"57150\" anchor=\"%8\"><a:noAutofit/></a:bodyPr><a:lstStyle/>%9</p:txBody></p:sp>")
-        .arg(QString::number(id), name, txBox ? QStringLiteral(" txBox=\"1\"") : QString(), xfrmXml(o), QLatin1String(prst), fillXml(o.fill), lineXml(o), anchor, paragraphsXml(o));
+        .arg(QString::number(id), name, txBox ? QStringLiteral(" txBox=\"1\"") : QString(), xfrmXml(o), QLatin1String(prst), fillXml(o.fill), lineXml(o) + shadowXml(o), anchor, paragraphsXml(o));
 }
 
 QString transitionXml(const Slide &s)
@@ -369,6 +376,8 @@ bool parseShape(QXmlStreamReader &x, const QString &kind, qreal sx, qreal sy, co
                 readXfrm(x, o, sx, sy);
                 hasXfrm = true;
                 --depth;
+            } else if (n == QLatin1String("outerShdw") && inSpPr) {
+                o.shadow = true;
             } else if (n == QLatin1String("prstGeom")) {
                 prst = attrStr(a, "prst");
             } else if (n == QLatin1String("ln") && inSpPr) {

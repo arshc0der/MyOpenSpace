@@ -129,9 +129,11 @@ void ExcelWorkspace::buildHome()
     connect(mergeMenu->addAction(tr("Unmerge cells")), &QAction::triggered, this, [this] { if (auto *d = excelDoc()) d->mergeCells(false); });
     QAction *mergeAct = editAction(tr("Merge & Center"), QStringLiteral("merge-cells"));
     connect(mergeAct, &QAction::triggered, this, mergeCenter);
+    QAction *wrapAct = editAction(tr("Wrap text"), QStringLiteral("wrap"));
+    connect(wrapAct, &QAction::triggered, this, [this] { if (auto *d = excelDoc()) d->toggleWrap(); });
     RibbonGroup *align = page->addGroup(tr("Alignment"));
     align->beginColumn();
-    align->addRow({ small(m_alignL), small(m_alignC), small(m_alignR), small(mergeAct, mergeMenu) });
+    align->addRow({ small(m_alignL), small(m_alignC), small(m_alignR), small(wrapAct), small(mergeAct, mergeMenu) });
 
     // Number
     m_numFmt = new QComboBox;
@@ -177,7 +179,15 @@ void ExcelWorkspace::buildHome()
                 }, name);
         });
     }
+    auto *tableMenu = new QMenu(this);
+    const struct { const char *name, *head, *band; } tables[] = { { "Blue", "#2F4FD8", "#EEF2FF" }, { "Green", "#1F9D6B", "#E8F7F0" },
+                                                                 { "Orange", "#E8702A", "#FDF0E6" }, { "Gray", "#4B5563", "#F1F3F6" } };
+    for (const auto &t : tables) {
+        const QColor head(QLatin1String(t.head)), band(QLatin1String(t.band));
+        connect(tableMenu->addAction(tr(t.name)), &QAction::triggered, this, [this, head, band] { if (auto *d = excelDoc()) d->formatAsTable(head, band); });
+    }
     RibbonGroup *stylesGroup = page->addGroup(tr("Styles"));
+    stylesGroup->addLarge(editAction(tr("Format as\ntable"), QStringLiteral("table")), tableMenu);
     stylesGroup->addLarge(editAction(tr("Conditional\nformatting"), QStringLiteral("cond-format")), condMenu);
     stylesGroup->addLarge(editAction(tr("Cell\nstyles"), QStringLiteral("palette")), styleMenu);
 

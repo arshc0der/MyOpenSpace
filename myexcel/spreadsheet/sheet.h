@@ -13,9 +13,10 @@ struct CellStyle {
     QColor fg, bg;     // invalid = default
     int align = 0;     // 0 auto, 1 left, 2 center, 3 right
     int numFmt = 0;    // 0 General, 1 Number, 2 Percent, 3 Currency, 4 Date, 5 Text
+    bool wrap = false; // wrap long text onto several lines
     bool operator==(const CellStyle &o) const
     {
-        return bold == o.bold && italic == o.italic && underline == o.underline && fg == o.fg && bg == o.bg && align == o.align && numFmt == o.numFmt;
+        return bold == o.bold && italic == o.italic && underline == o.underline && fg == o.fg && bg == o.bg && align == o.align && numFmt == o.numFmt && wrap == o.wrap;
     }
     bool isDefault() const { return *this == CellStyle(); }
 };

@@ -513,14 +513,14 @@ void PptDocument::replaceText()
     for (const Slide &s : std::as_const(m_deck.slides))
         for (const SlideObject &o : s.objects) count += o.text.count(from, cs);
     if (count == 0) {
-        emit message(tr("No matches found."), 0);
+        emit message(tr("No matches found."), Toast::Info);
         return;
     }
     modifyAllSlides([&](Slide &s) {
         for (SlideObject &o : s.objects)
             if (!o.text.isEmpty()) o.text.replace(from, to, cs);
     }, tr("Replace text"));
-    emit message(tr("Replaced %n occurrence(s).", "", count), 1);
+    emit message(tr("Replaced %n occurrence(s).", "", count), Toast::Success);
 }
 
 void PptDocument::duplicateObject()

@@ -51,6 +51,11 @@ class CellDelegate : public QStyledItemDelegate
 {
 public:
     using QStyledItemDelegate::QStyledItemDelegate;
+    void initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const override
+    {
+        QStyledItemDelegate::initStyleOption(option, index);
+        if (index.data(Qt::UserRole + 7).toBool()) option->features |= QStyleOptionViewItem::WrapText;
+    }
     void paint(QPainter *p, const QStyleOptionViewItem &opt, const QModelIndex &idx) const override
     {
         QStyleOptionViewItem o = opt;
@@ -431,6 +436,50 @@ void ExcelDocument::styleSelection(const std::function<void(CellStyle &)> &fn, c
                 if (!(after.style == before.style)) edits.push_back({ row, col, before, after });
             }
     p->model->pushEdits(edits, text);
+}
+
+void ExcelDocument::toggleWrap()
+{
+    Page *p = page();
+    if (!p || m_viewMode) return;
+    const QModelIndex cur = p->view->currentIndex();
+    const bool on = cur.isValid() ? !p->sheet->cell(cur.row(), cur.column()).style.wrap : true;
+    styleSelection([on](CellStyle &s) { s.wrap = on; }, on ? tr("Wrap text") : tr("Unwrap text"));
+    for (const QRect &r : selectionRects())
+        for (int row = r.top(); row <= r.bottom() && row < r.top() + 2000; ++row) {
+            if (on) p->view->resizeRowToContents(row);
+            else p->view->setRowHeight(row, qRound(24 * m_zoom / 100.0));
+        }
+}
+
+void ExcelDocument::formatAsTable(const QColor &header, const QColor &band)
+{
+    Page *p = page();
+    if (!p || m_viewMode) return;
+    const QList<QRect> rects = selectionRects();
+    if (rects.isEmpty()) return;
+    const QRect r = rects.first();
+    if (r.height() < 2) {
+        emit message(tr("Select the cells of your table first (at least two rows)."), Toast::Info);
+        return;
+    }
+    QVector<SheetModel::Edit> edits;
+    for (int row = r.top(); row <= r.bottom(); ++row)
+        for (int col = r.left(); col <= r.right(); ++col) {
+            const Cell before = p->sheet->cell(row, col);
+            Cell after = before;
+            if (row == r.top()) {
+                after.style.bold = true;
+                after.style.fg = QColor(Qt::white);
+                after.style.bg = header;
+            } else {
+                after.style.bold = false;
+                after.style.fg = QColor();
+                after.style.bg = ((row - r.top()) % 2 == 0) ? band : QColor();
+            }
+            if (!(after.style == before.style)) edits.push_back({ row, col, before, after });
+        }
+    p->model->pushEdits(edits, tr("Format as table"));
 }
 
 void ExcelDocument::fill(bool down)

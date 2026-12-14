@@ -199,8 +199,12 @@ void PptWorkspace::buildHome()
     m_lineBtn->setIndicatorColor(m_lineColor);
     auto *wb = iconButton(draw, weight, weightMenu);
     wb->setSplit(false);
+    QAction *shadowAct = objectAction(tr("Shape shadow"), QStringLiteral("shadow"));
+    connect(shadowAct, &QAction::triggered, this, [this] {
+        if (auto *d = pptDoc()) d->modifySelected([](SlideObject &o) { o.shadow = !o.shadow; }, tr("Shape shadow"));
+    });
     draw->beginColumn();
-    draw->addRow({ m_fillBtn, m_lineBtn, wb });
+    draw->addRow({ m_fillBtn, m_lineBtn, wb, iconButton(draw, shadowAct) });
 
     // Arrange
     auto *arrangeMenu = new QMenu(this);

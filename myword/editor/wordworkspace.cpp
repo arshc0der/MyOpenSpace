@@ -140,9 +140,18 @@ void WordWorkspace::buildHome()
     m_highlightBtn = small(highlight, hiMenu);
     m_colorBtn->setIndicatorColor(m_textColor);
     m_highlightBtn->setIndicatorColor(m_highlightColor);
+    QAction *grow = editAction(tr("Increase font size"), QStringLiteral("font-grow"), QKeySequence(QStringLiteral("Ctrl+]")));
+    QAction *shrink = editAction(tr("Decrease font size"), QStringLiteral("font-shrink"), QKeySequence(QStringLiteral("Ctrl+[")));
+    connect(grow, &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->stepFontSize(1); });
+    connect(shrink, &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->stepFontSize(-1); });
+    auto *ulMenu = new QMenu(this);
+    const struct { const char *t; QTextCharFormat::UnderlineStyle s; } uls[] = {
+        { "Single", QTextCharFormat::SingleUnderline }, { "Dashed", QTextCharFormat::DashUnderline }, { "Dotted", QTextCharFormat::DotLine },
+        { "Dash-dot", QTextCharFormat::DashDotLine }, { "Wavy", QTextCharFormat::WaveUnderline } };
+    for (const auto &u : uls) connect(ulMenu->addAction(tr(u.t)), &QAction::triggered, this, [this, st = u.s] { if (auto *d = wordDoc()) d->setUnderlineStyle(st); });
     font->beginColumn();
-    font->addRow({ m_fontBox, m_sizeBox });
-    font->addRow({ small(m_bold), small(m_italic), small(m_underline), small(m_strike), m_colorBtn, m_highlightBtn, small(clear) });
+    font->addRow({ m_fontBox, m_sizeBox, small(grow), small(shrink) });
+    font->addRow({ small(m_bold), small(m_italic), small(m_underline, ulMenu), small(m_strike), m_colorBtn, m_highlightBtn, small(clear) });
 
     // Text effects & helpers
     QAction *sup = editAction(tr("Superscript"), QStringLiteral("superscript"));
@@ -150,7 +159,7 @@ void WordWorkspace::buildHome()
     QAction *capsAct = editAction(tr("Change case"), QStringLiteral("case-change"));
     auto *capsMenu = new QMenu(this);
     const struct { const char *t; QFont::Capitalization c; } caps[] = { { "UPPERCASE", QFont::AllUppercase }, { "lowercase", QFont::AllLowercase },
-                                                                         { "Capitalize Each Word", QFont::Capitalize }, { "Normal case", QFont::MixedCase } };
+                                                                         { "Capitalize Each Word", QFont::Capitalize }, { "Small Caps", QFont::SmallCaps }, { "Normal case", QFont::MixedCase } };
     for (const auto &cp : caps) connect(capsMenu->addAction(tr(cp.t)), &QAction::triggered, this, [this, c = cp.c] { if (auto *d = wordDoc()) d->setCapitalization(c); });
     QAction *painter = editAction(tr("Format Painter"), QStringLiteral("brush"));
     QAction *plain = editAction(tr("Paste as plain text"), QStringLiteral("paste-text"));
@@ -160,10 +169,18 @@ void WordWorkspace::buildHome()
     connect(plain, &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->pastePlainText(); });
     RibbonGroup *fx = page->addGroup(tr("Text tools"));
     fx->beginColumn();
-    fx->addRow({ small(sup), small(sub), small(capsAct, capsMenu) });
+    auto *spaceMenu = new QMenu(this);
+    const struct { const char *t; qreal px; } spaces[] = { { "Very tight", -1.5 }, { "Tight", -0.75 }, { "Normal", 0 }, { "Loose", 1.5 }, { "Very loose", 3 } };
+    for (const auto &sp : spaces) connect(spaceMenu->addAction(tr(sp.t)), &QAction::triggered, this, [this, px = sp.px] { if (auto *d = wordDoc()) d->setLetterSpacing(px); });
+    QAction *spaceAct = editAction(tr("Character spacing"), QStringLiteral("font-spacing"));
+    fx->addRow({ small(sup), small(sub), small(capsAct, capsMenu), small(spaceAct, spaceMenu) });
     QAction *md = makeAction(tr("Copy as Markdown"), QStringLiteral("code"));
     connect(md, &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->copyAsMarkdown(); });
-    fx->addRow({ small(painter), small(plain), small(md) });
+    auto *cleanMenu = new QMenu(this);
+    const struct { const char *t; int what; } cleans[] = { { "Remove extra spaces", 0 }, { "Remove trailing spaces", 1 }, { "Remove empty paragraphs", 2 }, { "Join lines into one paragraph", 3 } };
+    for (const auto &cl : cleans) connect(cleanMenu->addAction(tr(cl.t)), &QAction::triggered, this, [this, what = cl.what] { if (auto *d = wordDoc()) d->cleanUpText(what); });
+    QAction *cleanAct = editAction(tr("Clean up text"), QStringLiteral("cleanup"));
+    fx->addRow({ small(painter), small(plain), small(md), small(cleanAct, cleanMenu) });
 
     // Paragraph
     RibbonGroup *para = page->addGroup(tr("Paragraph"));
@@ -193,7 +210,19 @@ void WordWorkspace::buildHome()
     m_marksAct = makeAction(tr("Show/Hide ¶"), QStringLiteral("pilcrow"), QKeySequence(QStringLiteral("Ctrl+Shift+8")), true);
     connect(m_marksAct, &QAction::triggered, this, [this](bool on) { if (auto *d = wordDoc()) d->setShowMarks(on); });
     para->beginColumn();
-    para->addRow({ small(m_bullets), small(m_numbers), small(outdent), small(indent), sp });
+    auto *bulletMenu = new QMenu(this);
+    const struct { const char *t; QTextListFormat::Style s; } bulletStyles[] = { { "● Disc", QTextListFormat::ListDisc }, { "○ Circle", QTextListFormat::ListCircle }, { "■ Square", QTextListFormat::ListSquare } };
+    for (const auto &b : bulletStyles) connect(bulletMenu->addAction(tr(b.t)), &QAction::triggered, this, [this, st = b.s] { if (auto *d = wordDoc()) d->toggleList(st); });
+    auto *numberMenu = new QMenu(this);
+    const struct { const char *t; QTextListFormat::Style s; } numberStyles[] = { { "1. 2. 3.", QTextListFormat::ListDecimal }, { "a. b. c.", QTextListFormat::ListLowerAlpha },
+        { "A. B. C.", QTextListFormat::ListUpperAlpha }, { "i. ii. iii.", QTextListFormat::ListLowerRoman }, { "I. II. III.", QTextListFormat::ListUpperRoman } };
+    for (const auto &n : numberStyles) connect(numberMenu->addAction(QString::fromUtf8(n.t)), &QAction::triggered, this, [this, st = n.s] { if (auto *d = wordDoc()) d->toggleList(st); });
+    auto *sortMenu = new QMenu(this);
+    connect(sortMenu->addAction(tr("Sort A to Z")), &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->sortParagraphs(true); });
+    connect(sortMenu->addAction(tr("Sort Z to A")), &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->sortParagraphs(false); });
+    QAction *sortAct = editAction(tr("Sort"), QStringLiteral("sort-az"));
+    connect(sortAct, &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->sortParagraphs(true); });
+    para->addRow({ small(m_bullets, bulletMenu), small(m_numbers, numberMenu), small(outdent), small(indent), sp, small(sortAct, sortMenu) });
     para->addRow({ small(m_alignL), small(m_alignC), small(m_alignR), small(m_alignJ), small(m_marksAct) });
 
     // Styles
@@ -245,9 +274,18 @@ void WordWorkspace::buildInsert()
     pages->beginColumn();
     pages->addSmall(m_pageNumbers);
 
+    QAction *toc = editAction(tr("Table of\nContents"), QStringLiteral("outline"));
+    connect(toc, &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->insertTableOfContents(); });
+    page->addGroup(tr("Contents"))->addLarge(toc);
+
     QAction *table = editAction(tr("Table"), QStringLiteral("table"));
     connect(table, &QAction::triggered, this, &WordWorkspace::insertTableDialog);
-    page->addGroup(tr("Tables"))->addLarge(table);
+    RibbonGroup *tablesGroup = page->addGroup(tr("Tables"));
+    tablesGroup->addLarge(table);
+    auto *convMenu = new QMenu(this);
+    connect(convMenu->addAction(tr("Convert text to table")), &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->textToTable(); });
+    connect(convMenu->addAction(tr("Convert table to text")), &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->tableToText(); });
+    tablesGroup->addLarge(editAction(tr("Convert"), QStringLiteral("table")), convMenu);
 
     RibbonGroup *tools = page->addGroup(tr("Table tools"));
     const struct { const char *t, *i; } ops[] = { { "Row above", "row-above" }, { "Row below", "row-below" }, { "Column left", "col-left" }, { "Column right", "col-right" },
@@ -283,10 +321,25 @@ void WordWorkspace::buildInsert()
         connect(symMenu->addAction(entry), &QAction::triggered, this, [this, sym] { if (auto *d = wordDoc()) d->insertSymbol(sym); });
     }
     textg->addLarge(editAction(tr("Symbol"), QStringLiteral("hash")), symMenu);
+    auto *sampleMenu = new QMenu(this);
+    connect(sampleMenu->addAction(tr("One paragraph")), &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->insertSampleText(1); });
+    connect(sampleMenu->addAction(tr("Three paragraphs")), &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->insertSampleText(3); });
+    textg->addLarge(editAction(tr("Sample\ntext"), QStringLiteral("file-text")), sampleMenu);
     RibbonGroup *links = page->addGroup(tr("Links"));
     links->addLarge(link);
     links->beginColumn();
     links->addSmall(unlink);
+
+    QAction *hdr = editAction(tr("Header"), QStringLiteral("header"));
+    QAction *ftr = editAction(tr("Footer"), QStringLiteral("footer"));
+    connect(hdr, &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->editHeaderFooter(true); });
+    connect(ftr, &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->editHeaderFooter(false); });
+    RibbonGroup *hf = page->addGroup(tr("Header & Footer"));
+    hf->addLarge(hdr);
+    hf->addLarge(ftr);
+    QAction *endnote = editAction(tr("Endnote"), QStringLiteral("notes"));
+    connect(endnote, &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->insertEndnote(); });
+    page->addGroup(tr("Notes"))->addLarge(endnote);
 }
 
 // ------------------------------------------------------------------ Layout
@@ -341,6 +394,23 @@ void WordWorkspace::buildLayout()
     setup->addLarge(makeAction(tr("Margins"), QStringLiteral("margins")), marginMenu);
     setup->addLarge(makeAction(tr("Orientation"), QStringLiteral("orientation-portrait")), orientMenu);
     setup->addLarge(makeAction(tr("Size"), QStringLiteral("page-size")), sizeMenu);
+    auto *colMenu = new QMenu(this);
+    for (int n = 1; n <= 3; ++n) {
+        const QString label = n == 1 ? tr("One column (remove)") : n == 2 ? tr("Two columns") : tr("Three columns");
+        connect(colMenu->addAction(label), &QAction::triggered, this, [this, n] { if (auto *d = wordDoc()) d->applyColumns(n); });
+    }
+    setup->addLarge(editAction(tr("Columns"), QStringLiteral("layout")), colMenu);
+
+    auto *indMenu = new QMenu(this);
+    const struct { const char *t; int mode; } inds[] = { { "No special indent", 0 }, { "First line (1.25 cm)", 1 }, { "Hanging (1.25 cm)", 2 } };
+    for (const auto &i : inds)
+        connect(indMenu->addAction(tr(i.t)), &QAction::triggered, this, [this, mode = i.mode] { if (auto *d = wordDoc()) d->setFirstLineIndent(mode); });
+    auto *dirMenu = new QMenu(this);
+    connect(dirMenu->addAction(tr("Left to right")), &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->setTextDirection(false); });
+    connect(dirMenu->addAction(tr("Right to left")), &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->setTextDirection(true); });
+    RibbonGroup *pstyle = page->addGroup(tr("Paragraph"));
+    pstyle->addLarge(editAction(tr("Special\nindent"), QStringLiteral("indent")), indMenu);
+    pstyle->addLarge(editAction(tr("Text\ndirection"), QStringLiteral("rtl")), dirMenu);
 
     RibbonGroup *para = page->addGroup(tr("Paragraph spacing"));
     auto *beforeMenu = new QMenu(this), *afterMenu = new QMenu(this);
@@ -494,6 +564,22 @@ void WordWorkspace::buildView()
     m_rulerAct->setChecked(true);
     connect(m_rulerAct, &QAction::triggered, this, [this](bool on) { if (auto *d = wordDoc()) d->setRulerVisible(on); });
     page->addGroup(tr("Show"))->addLarge(m_rulerAct);
+    auto *navMenu = new QMenu(this);
+    connect(navMenu, &QMenu::aboutToShow, this, [this, navMenu] {
+        navMenu->clear();
+        auto *d = wordDoc();
+        const QList<WordDocument::Heading> list = d ? d->headings() : QList<WordDocument::Heading>();
+        if (list.isEmpty()) {
+            navMenu->addAction(tr("No headings yet"))->setEnabled(false);
+            return;
+        }
+        for (const WordDocument::Heading &h : list) {
+            const int block = h.block;
+            const QString text = QString(2 * (h.level - 1), QLatin1Char(' ')) + (h.text.size() > 48 ? h.text.left(47) + QStringLiteral("…") : h.text);
+            connect(navMenu->addAction(text), &QAction::triggered, this, [this, block] { if (auto *doc = wordDoc()) doc->goToBlock(block); });
+        }
+    });
+    page->addGroup(tr("Navigation"))->addLarge(makeAction(tr("Headings"), QStringLiteral("heading")), navMenu);
     // Writing aids (not available in Microsoft Word)
     m_typewriterAct = makeAction(tr("Typewriter"), QStringLiteral("align-center"), {}, true);
     connect(m_typewriterAct, &QAction::triggered, this, [this](bool on) { if (auto *d = wordDoc()) d->setTypewriter(on); });
@@ -558,8 +644,10 @@ void WordWorkspace::syncState()
     const auto s = d->formatState();
     auto set = [](QAction *a, bool on) { QSignalBlocker b(a); a->setChecked(on); };
     set(m_bold, s.bold); set(m_italic, s.italic); set(m_underline, s.underline); set(m_strike, s.strike);
-    set(m_bullets, s.listStyle == QTextListFormat::ListDisc);
-    set(m_numbers, s.listStyle == QTextListFormat::ListDecimal);
+    const auto ls = s.listStyle;
+    set(m_bullets, ls == QTextListFormat::ListDisc || ls == QTextListFormat::ListCircle || ls == QTextListFormat::ListSquare);
+    set(m_numbers, ls == QTextListFormat::ListDecimal || ls == QTextListFormat::ListLowerAlpha || ls == QTextListFormat::ListUpperAlpha
+                       || ls == QTextListFormat::ListLowerRoman || ls == QTextListFormat::ListUpperRoman);
     set(m_alignL, s.align & Qt::AlignLeft && !(s.align & (Qt::AlignHCenter | Qt::AlignRight | Qt::AlignJustify)));
     set(m_alignC, s.align & Qt::AlignHCenter);
     set(m_alignR, s.align & Qt::AlignRight);

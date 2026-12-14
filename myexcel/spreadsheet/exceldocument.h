@@ -60,6 +60,8 @@ public:
     void fill(bool down);
     void autoSum();
     void sortSelection(bool ascending);
+    void toggleWrap();                                        // wrap text in the selected cells
+    void formatAsTable(const QColor &header, const QColor &band); // header row + banded rows
     void insertDelete(bool rows, bool insert);
     void addSheet();
     void deleteSheet();

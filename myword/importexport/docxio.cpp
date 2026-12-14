@@ -7,6 +7,7 @@
 #include <QTextDocument>
 #include <QTextList>
 #include <QTextTable>
+#include <QRegularExpression>
 #include <QXmlStreamReader>
 #include <private/qzipreader_p.h>
 #include <private/qzipwriter_p.h>
@@ -470,6 +471,78 @@ void parseNumbering(const QByteArray &xml, QHash<int, int> &numToAbs, QHash<int,
     }
 }
 
+// ---- header / footer parts ({page} and {pages} become PAGE and NUMPAGES fields)
+QString hfRuns(const QString &line)
+{
+    const QString rpr = QStringLiteral("<w:rPr><w:sz w:val=\"18\"/></w:rPr>");
+    auto textRun = [&](const QString &t) { return QStringLiteral("<w:r>%1<w:t xml:space=\"preserve\">%2</w:t></w:r>").arg(rpr, esc(t)); };
+    QString out;
+    int pos = 0;
+    static const QRegularExpression re(QStringLiteral("\\{pages?\\}"));
+    QRegularExpressionMatchIterator it = re.globalMatch(line);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        if (m.capturedStart() > pos) out += textRun(line.mid(pos, m.capturedStart() - pos));
+        const QString instr = m.captured() == QLatin1String("{pages}") ? QStringLiteral("NUMPAGES") : QStringLiteral("PAGE");
+        out += QStringLiteral("<w:r>%1<w:fldChar w:fldCharType=\"begin\"/></w:r><w:r>%1<w:instrText xml:space=\"preserve\"> %2 </w:instrText></w:r>"
+                              "<w:r>%1<w:fldChar w:fldCharType=\"separate\"/></w:r><w:r>%1<w:t>1</w:t></w:r><w:r>%1<w:fldChar w:fldCharType=\"end\"/></w:r>")
+                   .arg(rpr, instr);
+        pos = m.capturedEnd();
+    }
+    if (pos < line.size()) out += textRun(line.mid(pos));
+    return out;
+}
+
+QString hfPart(const QString &root, const QString &text)
+{
+    QString paras;
+    const QStringList lines = text.split(QLatin1Char('\n'));
+    for (const QString &line : lines) paras += QStringLiteral("<w:p><w:pPr><w:jc w:val=\"center\"/></w:pPr>%1</w:p>").arg(hfRuns(line));
+    return QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:%1 xmlns:w=\"%2\" xmlns:r=\"%3\">%4</w:%1>").arg(root, kW, kRel, paras);
+}
+
+QString readHeaderFooter(const QByteArray &xml)
+{
+    if (xml.isEmpty()) return {};
+    QStringList lines;
+    QString cur, instr;
+    bool inField = false;
+    QXmlStreamReader r(xml);
+    while (!r.atEnd()) {
+        r.readNext();
+        if (r.isStartElement()) {
+            const QStringView n = r.name();
+            if (n == QLatin1String("fldChar")) {
+                const QString type = r.attributes().value(kW, QStringLiteral("fldCharType")).toString();
+                if (type == QLatin1String("begin")) {
+                    inField = true;
+                    instr.clear();
+                } else if (type == QLatin1String("end")) {
+                    inField = false;
+                    if (instr.contains(QLatin1String("NUMPAGES"))) cur += QStringLiteral("{pages}");
+                    else if (instr.contains(QLatin1String("PAGE"))) cur += QStringLiteral("{page}");
+                }
+            } else if (n == QLatin1String("instrText")) {
+                instr += r.readElementText();
+            } else if (n == QLatin1String("fldSimple")) {
+                const QString i = r.attributes().value(kW, QStringLiteral("instr")).toString();
+                if (i.contains(QLatin1String("NUMPAGES"))) cur += QStringLiteral("{pages}");
+                else if (i.contains(QLatin1String("PAGE"))) cur += QStringLiteral("{page}");
+                r.skipCurrentElement();
+            } else if (n == QLatin1String("t")) {
+                const QString t = r.readElementText();
+                if (!inField) cur += t; // inside a field the text is only the cached result
+            }
+        } else if (r.isEndElement() && r.name() == QLatin1String("p")) {
+            lines << cur;
+            cur.clear();
+        }
+    }
+    if (!cur.isEmpty()) lines << cur;
+    while (!lines.isEmpty() && lines.last().trimmed().isEmpty()) lines.removeLast();
+    return lines.join(QLatin1Char('\n'));
+}
+
 } // namespace
 
 namespace DocxIO {
@@ -479,15 +552,31 @@ QByteArray write(const QTextDocument *doc, const PageSetup &ps)
     QString body;
     writeFrame(doc->rootFrame(), body);
     const double pw = mmToTw(ps.landscape ? ps.heightMm : ps.widthMm), ph = mmToTw(ps.landscape ? ps.widthMm : ps.heightMm);
-    const QString sect = QStringLiteral("<w:sectPr><w:pgSz w:w=\"%1\" w:h=\"%2\"%3/><w:pgMar w:top=\"%4\" w:right=\"%5\" w:bottom=\"%6\" w:left=\"%7\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr>")
+    QString sect = QStringLiteral("<w:sectPr><w:pgSz w:w=\"%1\" w:h=\"%2\"%3/><w:pgMar w:top=\"%4\" w:right=\"%5\" w:bottom=\"%6\" w:left=\"%7\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr>")
                              .arg(qRound(pw)).arg(qRound(ph)).arg(ps.landscape ? QStringLiteral(" w:orient=\"landscape\"") : QString())
                              .arg(qRound(mmToTw(ps.marginTopMm))).arg(qRound(mmToTw(ps.marginRightMm)))
                              .arg(qRound(mmToTw(ps.marginBottomMm))).arg(qRound(mmToTw(ps.marginLeftMm)));
+    const bool hasHeader = !ps.headerText.trimmed().isEmpty(), hasFooter = !ps.footerText.trimmed().isEmpty();
+    QString sectRefs, extraRels, extraTypes;
+    if (hasHeader) {
+        sectRefs += QStringLiteral("<w:headerReference w:type=\"default\" r:id=\"rIdHdr1\"/>");
+        extraRels += QStringLiteral("<Relationship Id=\"rIdHdr1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/header\" Target=\"header1.xml\"/>");
+        extraTypes += QStringLiteral("<Override PartName=\"/word/header1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml\"/>");
+    }
+    if (hasFooter) {
+        sectRefs += QStringLiteral("<w:footerReference w:type=\"default\" r:id=\"rIdFtr1\"/>");
+        extraRels += QStringLiteral("<Relationship Id=\"rIdFtr1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer\" Target=\"footer1.xml\"/>");
+        extraTypes += QStringLiteral("<Override PartName=\"/word/footer1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml\"/>");
+    }
+    sect.replace(QLatin1String("<w:sectPr>"), QStringLiteral("<w:sectPr>") + sectRefs);
     const QString document = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document xmlns:w=\"%1\" xmlns:r=\"%2\"><w:body>%3%4</w:body></w:document>")
                                  .arg(kW, kRel, body, sect);
-    const QString contentTypes = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/><Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/><Override PartName=\"/word/numbering.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml\"/></Types>");
+    QString contentTypes = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/><Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/><Override PartName=\"/word/numbering.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml\"/></Types>");
     const QString rels = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/></Relationships>");
-    const QString docRels = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering\" Target=\"numbering.xml\"/></Relationships>");
+    QString docRels = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering\" Target=\"numbering.xml\"/></Relationships>");
+
+    contentTypes.replace(QLatin1String("</Types>"), extraTypes + QStringLiteral("</Types>"));
+    docRels.replace(QLatin1String("</Relationships>"), extraRels + QStringLiteral("</Relationships>"));
 
     QByteArray out;
     QBuffer buf(&out);
@@ -501,6 +590,8 @@ QByteArray write(const QTextDocument *doc, const PageSetup &ps)
         zip.addFile(QStringLiteral("word/styles.xml"), stylesXml().toUtf8());
         zip.addFile(QStringLiteral("word/numbering.xml"), numberingXml().toUtf8());
         zip.addFile(QStringLiteral("word/_rels/document.xml.rels"), docRels.toUtf8());
+        if (hasHeader) zip.addFile(QStringLiteral("word/header1.xml"), hfPart(QStringLiteral("hdr"), ps.headerText).toUtf8());
+        if (hasFooter) zip.addFile(QStringLiteral("word/footer1.xml"), hfPart(QStringLiteral("ftr"), ps.footerText).toUtf8());
         zip.close();
         if (zip.status() != QZipWriter::NoError) return {};
     }
@@ -539,6 +630,10 @@ bool read(const QByteArray &data, QTextDocument *doc, PageSetup *ps, QString *er
     if (x.hasError() && parser.items.empty()) { if (error) *error = QObject::tr("The document XML is malformed: %1").arg(x.errorString()); return false; }
     build(doc, parser.items);
     if (ps && parser.havePage) *ps = parser.page;
+    if (ps) {
+        ps->headerText = readHeaderFooter(zip.fileData(QStringLiteral("word/header1.xml")));
+        ps->footerText = readHeaderFooter(zip.fileData(QStringLiteral("word/footer1.xml")));
+    }
     return true;
 }
 

@@ -27,13 +27,25 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the full list.
   - Searchable **font picker** with live filtering and a themed scroll bar.
   - **Styles gallery** with live previews (Normal, Title, Heading 1–3, Quote).
   - **Show/Hide ¶** to display paragraph marks, spaces and tabs.
+  - **Table of Contents** built from Heading 1–3 paragraphs, with page numbers (*Insert → Contents*).
+  - **Sort** selected paragraphs A to Z or Z to A.
+  - **Columns** (*Layout → Columns*): two or three text columns; select text first and it is shared evenly between the columns. They are built as a borderless table, so the text does not flow from one column to the next on its own.
+  - **Header and Footer** text on every page, with `{page}` and `{pages}` placeholders. Shown on screen, in PDF export and saved to and read from DOCX.
+  - **Endnotes** (*Insert → Notes*): a numbered marker in the text and the note collected under *Endnotes* at the end.
+  - **Special indent** (first line and hanging) and **text direction** (left to right / right to left) in *Layout → Paragraph*.
+  - More text formatting: **Increase / Decrease font size** (Ctrl+] and Ctrl+[), **underline styles** (dashed, dotted, dash-dot, wavy), **character spacing**, **Small Caps**, and **bullet and numbering styles** (circle, square, a. b. c., A. B. C., i. ii. iii., I. II. III.).
+  - **Clean up text**: remove extra spaces, trailing spaces and empty paragraphs, or join lines into one paragraph.
+  - **Convert text to table** and **table to text**, and **Sample text** (placeholder paragraphs) in the *Insert* tab.
+  - **Navigation** (*View → Headings*): a list of your headings; click one to jump to it.
   - Pages now show as separate sheets with a gap between them, and *Ctrl+Enter* inserts a page break.
 - **MyExcel**
   - *Home → Styles* with **Conditional formatting** and **Cell styles** (Good, Bad, Neutral, Heading, Total…).
   - *Home → Cells* with insert/delete rows and columns, and *Merge & Center* in *Alignment*.
+  - **Wrap text** per cell (saved to and read from XLSX) and **Format as table** with four colour schemes.
 - **MyPowerPoint**
   - **Font picker** for text in shapes, saved to and read from PPTX.
   - *Home → Editing* with **Replace…** across every slide.
+  - **Shape shadow** for filled shapes (saved to and read from PPTX).
   - Text is edited **in place** on the slide with a single click.
 
 ### Changed

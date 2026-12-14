@@ -48,6 +48,7 @@ struct SlideObject
     QRectF rect { 100, 100, 320, 160 };
     qreal rotation = 0;
     bool flipV = false;       // lines: draw from bottom-left to top-right
+    bool shadow = false;      // soft drop shadow behind filled shapes
     QColor fill;              // invalid = no fill
     QColor line;              // invalid = no outline
     qreal lineWidth = 2;

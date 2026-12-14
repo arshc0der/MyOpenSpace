@@ -51,6 +51,7 @@ QVariant SheetModel::data(const QModelIndex &idx, int role) const
         if (v.type == CellValue::Bool || v.type == CellValue::Error) return int(Qt::AlignHCenter | Qt::AlignVCenter);
         return int(Qt::AlignLeft | Qt::AlignVCenter);
     }
+    case Qt::UserRole + 7: return cell && cell->style.wrap; // read by the cell delegate
     case Qt::FontRole:
         if (cell && (cell->style.bold || cell->style.italic || cell->style.underline)) {
             QFont f = m_font;

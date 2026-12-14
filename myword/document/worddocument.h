@@ -81,6 +81,23 @@ public:
     void setVerticalAlign(int mode);                  // 0 normal, 1 superscript, 2 subscript
     void setCapitalization(QFont::Capitalization c);
     void insertDateTime();
+    void insertTableOfContents(); // from Heading 1-3 paragraphs, with page numbers
+    void sortParagraphs(bool ascending);
+    void editHeaderFooter(bool header);   // text shown at the top / bottom of every page
+    void applyColumns(int columns);       // 2-3 text columns (a borderless table); 1 turns it back into paragraphs
+    void setTextDirection(bool rtl);
+    void setFirstLineIndent(int mode);    // 0 none, 1 first line, 2 hanging
+    void insertEndnote();
+    struct Heading { int level; QString text; int block; };
+    QList<Heading> headings() const;      // Heading 1-3 paragraphs, for the navigation menu
+    void goToBlock(int block);
+    void stepFontSize(int direction);                       // +1 grow / -1 shrink through the usual sizes
+    void setUnderlineStyle(QTextCharFormat::UnderlineStyle style);
+    void setLetterSpacing(qreal px);                        // character spacing: negative = tighter
+    void cleanUpText(int what);                             // 0 extra spaces, 1 trailing spaces, 2 empty paragraphs, 3 join lines
+    void textToTable();
+    void tableToText();
+    void insertSampleText(int paragraphs);
     void insertHorizontalRule();
     void pastePlainText();
     void formatPainter();

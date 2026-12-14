@@ -26,8 +26,11 @@
 #include <QSpinBox>
 #include <QStringConverter>
 #include <QTextCursor>
+#include <QAbstractTextDocumentLayout>
+#include <QTextBlock>
 #include <QTextDocument>
 #include <QTextOption>
+#include <algorithm>
 #include <QTextDocumentWriter>
 #include <QTextEdit>
 #include <QTextList>
@@ -710,4 +713,469 @@ void WordDocument::setShowMarks(bool on)
     const QTextOption::Flags marks = QTextOption::ShowTabsAndSpaces | QTextOption::ShowLineAndParagraphSeparators;
     opt.setFlags(on ? (opt.flags() | marks) : (opt.flags() & ~marks));
     doc->setDefaultTextOption(opt);
+}
+
+void WordDocument::insertTableOfContents()
+{
+    if (m_edit->isReadOnly()) return;
+    QTextDocument *doc = m_edit->document();
+
+    auto headings = [doc]() {
+        QList<QPair<int, QString>> list;
+        for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
+            const int level = b.blockFormat().headingLevel();
+            const QString text = b.text().trimmed();
+            if (level >= 1 && level <= 3 && !text.isEmpty()) list.append({ level, text });
+        }
+        return list;
+    };
+    auto pageNumbers = [this, doc]() {
+        QList<int> pages;
+        const qreal step = qMax<qreal>(1.0, m_view->pageStep());
+        for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
+            const int level = b.blockFormat().headingLevel();
+            if (level >= 1 && level <= 3 && !b.text().trimmed().isEmpty())
+                pages.append(1 + int(doc->documentLayout()->blockBoundingRect(b).top() / step));
+        }
+        return pages;
+    };
+
+    const auto heads = headings();
+    if (heads.isEmpty()) {
+        emit message(tr("Add headings (Heading 1-3) first, then insert the table of contents."), Toast::Info);
+        return;
+    }
+    const qreal textWidth = doc->pageSize().width() - 2 * doc->documentMargin();
+
+    QTextCursor c = m_edit->textCursor();
+    c.beginEditBlock();
+    if (c.hasSelection()) c.removeSelectedText();
+    if (!c.atBlockStart()) c.insertBlock(QTextBlockFormat(), QTextCharFormat());
+    const int firstBlock = c.blockNumber();
+    QTextBlockFormat titleBf;
+    titleBf.setBottomMargin(8);
+    QTextCharFormat titleCf;
+    titleCf.setFontPointSize(16);
+    titleCf.setFontWeight(QFont::Bold);
+    c.setBlockFormat(titleBf);
+    c.setCharFormat(titleCf);
+    c.insertText(tr("Table of Contents"));
+    for (const auto &h : heads) {
+        QTextBlockFormat bf;
+        bf.setLeftMargin((h.first - 1) * 18);
+        bf.setBottomMargin(3);
+        QTextOption::Tab tab;
+        tab.position = textWidth;
+        tab.type = QTextOption::RightTab;
+        bf.setTabPositions({ tab });
+        c.insertBlock(bf, QTextCharFormat());
+        c.insertText(h.second + QLatin1Char('\t') + QLatin1Char('0'));
+    }
+    c.insertBlock(QTextBlockFormat(), QTextCharFormat());
+    c.endEditBlock();
+    m_edit->setTextCursor(c);
+
+    // Second pass: now that the contents take up room, fill in the real page numbers (merged into the same undo step).
+    const QList<int> pages = pageNumbers();
+    QTextCursor fix(doc);
+    fix.joinPreviousEditBlock();
+    QTextBlock b = doc->findBlockByNumber(firstBlock + 1);
+    for (int i = 0; i < heads.size() && b.isValid(); ++i, b = b.next()) {
+        const QString line = b.text();
+        const int tabAt = line.lastIndexOf(QLatin1Char('\t'));
+        if (tabAt < 0 || i >= pages.size()) continue;
+        QTextCursor n(b);
+        n.setPosition(b.position() + tabAt + 1);
+        n.setPosition(b.position() + line.size(), QTextCursor::KeepAnchor);
+        n.insertText(QString::number(pages[i]));
+    }
+    fix.endEditBlock();
+}
+
+void WordDocument::sortParagraphs(bool ascending)
+{
+    if (m_edit->isReadOnly()) return;
+    QTextCursor c = m_edit->textCursor();
+    if (!c.hasSelection()) {
+        emit message(tr("Select the paragraphs you want to sort."), Toast::Info);
+        return;
+    }
+    QTextDocument *doc = m_edit->document();
+    QTextBlock first = doc->findBlock(c.selectionStart());
+    QTextBlock last = doc->findBlock(c.selectionEnd());
+    if (last != first && last.position() == c.selectionEnd()) last = last.previous(); // selection ended at the start of the next paragraph
+    if (!first.isValid() || !last.isValid() || first == last) return;
+
+    QStringList lines;
+    for (QTextBlock b = first;; b = b.next()) {
+        lines << b.text();
+        if (b == last) break;
+    }
+    std::sort(lines.begin(), lines.end(), [ascending](const QString &a, const QString &b) {
+        const int r = a.localeAwareCompare(b);
+        return ascending ? r < 0 : r > 0;
+    });
+    QTextCursor edit(doc);
+    edit.setPosition(first.position());
+    edit.setPosition(last.position() + last.length() - 1, QTextCursor::KeepAnchor);
+    edit.insertText(lines.join(QLatin1Char('\n')));
+}
+
+void WordDocument::editHeaderFooter(bool header)
+{
+    if (m_edit->isReadOnly()) return;
+    PageSetup ps = pageSetup();
+    bool ok = false;
+    const QString text = QInputDialog::getText(this, header ? tr("Header") : tr("Footer"),
+                                               tr("Text shown on every page.\nUse {page} for the page number and {pages} for the page count.\nLeave empty to remove it."),
+                                               QLineEdit::Normal, header ? ps.headerText : ps.footerText, &ok);
+    if (!ok) return;
+    (header ? ps.headerText : ps.footerText) = text.trimmed();
+    setPageSetup(ps);
+    m_edit->document()->setModified(true);
+}
+
+void WordDocument::applyColumns(int n)
+{
+    if (m_edit->isReadOnly()) return;
+    constexpr int kColumnsProp = QTextFormat::UserProperty + 11; // marks the tables made by this command
+    QTextDocument *doc = m_edit->document();
+    QTextCursor c = m_edit->textCursor();
+
+    if (n <= 1) { // back to ordinary paragraphs
+        QTextTable *t = c.currentTable();
+        if (!t || !t->format().property(kColumnsProp).toBool()) {
+            emit message(tr("Place the cursor inside a column layout first."), Toast::Info);
+            return;
+        }
+        QStringList paras;
+        for (int r = 0; r < t->rows(); ++r)
+            for (int col = 0; col < t->columns(); ++col) {
+                QTextCursor cc = t->cellAt(r, col).firstCursorPosition();
+                cc.setPosition(t->cellAt(r, col).lastCursorPosition().position(), QTextCursor::KeepAnchor);
+                const QString text = cc.selection().toPlainText();
+                if (!text.isEmpty()) paras << text;
+            }
+        QTextCursor del(doc);
+        del.setPosition(t->firstPosition() - 1);
+        del.setPosition(t->lastPosition() + 1, QTextCursor::KeepAnchor);
+        del.beginEditBlock();
+        del.removeSelectedText();
+        del.insertText(paras.join(QLatin1Char('\n')));
+        del.endEditBlock();
+        return;
+    }
+
+    if (c.currentTable()) {
+        emit message(tr("Columns cannot be placed inside a table."), Toast::Info);
+        return;
+    }
+    QStringList paras;
+    if (c.hasSelection()) {
+        paras = c.selection().toPlainText().split(QLatin1Char('\n'));
+        while (!paras.isEmpty() && paras.last().isEmpty()) paras.removeLast();
+    }
+    QTextTableFormat tf;
+    tf.setBorder(0);
+    tf.setCellPadding(10);
+    tf.setCellSpacing(0);
+    tf.setWidth(QTextLength(QTextLength::PercentageLength, 100));
+    tf.setColumnWidthConstraints(QList<QTextLength>(n, QTextLength(QTextLength::PercentageLength, 100.0 / n)));
+    tf.setProperty(kColumnsProp, true);
+
+    c.beginEditBlock();
+    if (c.hasSelection()) c.removeSelectedText();
+    QTextTable *t = c.insertTable(1, n, tf);
+    if (!paras.isEmpty()) { // share the selected paragraphs evenly between the columns
+        const int per = (int(paras.size()) + n - 1) / n;
+        for (int col = 0; col < n; ++col) {
+            const QStringList part = paras.mid(col * per, per);
+            if (!part.isEmpty()) t->cellAt(0, col).firstCursorPosition().insertText(part.join(QLatin1Char('\n')));
+        }
+    }
+    c.endEditBlock();
+    m_edit->setTextCursor(t->cellAt(0, 0).firstCursorPosition());
+}
+
+void WordDocument::setTextDirection(bool rtl)
+{
+    if (m_edit->isReadOnly()) return;
+    QTextBlockFormat bf;
+    bf.setLayoutDirection(rtl ? Qt::RightToLeft : Qt::LeftToRight);
+    bf.setAlignment(rtl ? Qt::AlignRight : Qt::AlignLeft);
+    QTextCursor c = m_edit->textCursor();
+    c.mergeBlockFormat(bf);
+}
+
+void WordDocument::setFirstLineIndent(int mode)
+{
+    if (m_edit->isReadOnly()) return;
+    constexpr qreal kIndent = 47.0; // about 1.25 cm
+    QTextBlockFormat bf;
+    if (mode == 1) {
+        bf.setTextIndent(kIndent);
+    } else if (mode == 2) {
+        bf.setLeftMargin(kIndent);
+        bf.setTextIndent(-kIndent);
+    } else {
+        bf.setTextIndent(0);
+    }
+    QTextCursor c = m_edit->textCursor();
+    c.mergeBlockFormat(bf);
+}
+
+void WordDocument::insertEndnote()
+{
+    if (m_edit->isReadOnly()) return;
+    bool ok = false;
+    const QString note = QInputDialog::getText(this, tr("Insert endnote"), tr("Note text:"), QLineEdit::Normal, QString(), &ok).trimmed();
+    if (!ok || note.isEmpty()) return;
+
+    QTextDocument *doc = m_edit->document();
+    static const QRegularExpression numbered(QStringLiteral("^\\d+\\.\\s"));
+    const QString title = QStringLiteral("Endnotes");
+    int count = 0;
+    bool haveTitle = false;
+    for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
+        if (b.text() == title) {
+            haveTitle = true;
+            count = 0;
+        } else if (haveTitle && numbered.match(b.text()).hasMatch()) {
+            ++count;
+        }
+    }
+
+    QTextCursor c = m_edit->textCursor();
+    c.beginEditBlock();
+    QTextCharFormat sup;
+    sup.setVerticalAlignment(QTextCharFormat::AlignSuperScript);
+    c.insertText(QString::number(count + 1), sup);
+    QTextCharFormat normal;
+    normal.setVerticalAlignment(QTextCharFormat::AlignNormal);
+    c.mergeCharFormat(normal); // text typed after the marker is not superscript
+
+    auto append = [doc](const QTextBlockFormat &bf, const QTextCharFormat &cf, const QString &text) {
+        QTextCursor e(doc);
+        e.movePosition(QTextCursor::End);
+        if (e.block().text().isEmpty()) e.setBlockFormat(bf);
+        else e.insertBlock(bf, cf);
+        e.insertText(text, cf);
+    };
+    if (!haveTitle) {
+        QTextBlockFormat tb;
+        tb.setTopMargin(24);
+        QTextCharFormat tc;
+        tc.setFontWeight(QFont::Bold);
+        tc.setFontPointSize(12);
+        append(tb, tc, title);
+    }
+    QTextCharFormat nc;
+    nc.setFontPointSize(10);
+    append(QTextBlockFormat(), nc, QStringLiteral("%1.  %2").arg(count + 1).arg(note));
+    c.endEditBlock();
+    m_edit->setTextCursor(c);
+}
+
+QList<WordDocument::Heading> WordDocument::headings() const
+{
+    QList<Heading> out;
+    for (QTextBlock b = m_edit->document()->begin(); b.isValid(); b = b.next()) {
+        const int level = b.blockFormat().headingLevel();
+        const QString text = b.text().trimmed();
+        if (level >= 1 && level <= 3 && !text.isEmpty()) out.append({ level, text, b.blockNumber() });
+    }
+    return out;
+}
+
+void WordDocument::goToBlock(int block)
+{
+    const QTextBlock b = m_edit->document()->findBlockByNumber(block);
+    if (!b.isValid()) return;
+    m_edit->setTextCursor(QTextCursor(b));
+    m_view->ensureCursorVisible();
+    m_edit->setFocus();
+}
+
+void WordDocument::stepFontSize(int dir)
+{
+    if (m_edit->isReadOnly()) return;
+    static const qreal sizes[] = { 8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72 };
+    constexpr int kCount = 16;
+    qreal cur = m_edit->currentCharFormat().fontPointSize();
+    if (cur <= 0) cur = m_edit->font().pointSizeF();
+    if (cur <= 0) cur = 11;
+    qreal next = cur;
+    if (dir > 0) {
+        for (int i = 0; i < kCount; ++i)
+            if (sizes[i] > cur + 0.01) { next = sizes[i]; break; }
+    } else {
+        for (int i = kCount - 1; i >= 0; --i)
+            if (sizes[i] < cur - 0.01) { next = sizes[i]; break; }
+    }
+    setFontSize(next);
+    emit stateChanged();
+}
+
+void WordDocument::setUnderlineStyle(QTextCharFormat::UnderlineStyle style)
+{
+    if (m_edit->isReadOnly()) return;
+    QTextCharFormat cf;
+    cf.setUnderlineStyle(style);
+    m_edit->mergeCurrentCharFormat(cf);
+    emit stateChanged();
+}
+
+void WordDocument::setLetterSpacing(qreal px)
+{
+    if (m_edit->isReadOnly()) return;
+    QTextCharFormat cf;
+    cf.setFontLetterSpacingType(QFont::AbsoluteSpacing);
+    cf.setFontLetterSpacing(px);
+    m_edit->mergeCurrentCharFormat(cf);
+}
+
+void WordDocument::cleanUpText(int what)
+{
+    if (m_edit->isReadOnly()) return;
+    QTextDocument *doc = m_edit->document();
+    const QTextCursor sel = m_edit->textCursor();
+    int from = 0, to = doc->characterCount() - 1; // the selection, or the whole document
+    if (sel.hasSelection()) {
+        from = sel.selectionStart();
+        to = sel.selectionEnd();
+    }
+    int changes = 0;
+    QTextCursor edit(doc);
+    edit.beginEditBlock();
+    if (what == 0 || what == 1) {
+        const QRegularExpression re(what == 0 ? QStringLiteral(" {2,}") : QStringLiteral("[ \\t]+$"));
+        int pos = from;
+        while (true) {
+            QTextCursor found = doc->find(re, pos);
+            if (found.isNull() || found.selectionEnd() > to) break;
+            const int start = found.selectionStart();
+            const int len = found.selectionEnd() - start;
+            if (what == 0) found.insertText(QStringLiteral(" "));
+            else found.removeSelectedText();
+            const int kept = what == 0 ? 1 : 0;
+            to += kept - len;
+            pos = start + kept;
+            ++changes;
+        }
+    } else if (what == 2) {
+        QList<int> empty;
+        for (QTextBlock b = doc->findBlock(from); b.isValid() && b.position() <= to; b = b.next())
+            if (b.text().isEmpty() && b.next().isValid() && b.blockFormat().pageBreakPolicy() == QTextFormat::PageBreak_Auto
+                && !QTextCursor(b).currentTable() && !b.textList())
+                empty.append(b.position());
+        for (int i = int(empty.size()) - 1; i >= 0; --i) {
+            QTextCursor d(doc);
+            d.setPosition(empty[i]);
+            d.deleteChar();
+            ++changes;
+        }
+    } else {
+        QList<int> ends;
+        for (QTextBlock b = doc->findBlock(from); b.isValid() && b.next().isValid() && b.position() + b.length() - 1 < to; b = b.next())
+            if (!b.text().isEmpty() && !b.next().text().isEmpty() && !QTextCursor(b).currentTable())
+                ends.append(b.position() + b.length() - 1);
+        for (int i = int(ends.size()) - 1; i >= 0; --i) {
+            QTextCursor d(doc);
+            d.setPosition(ends[i]);
+            d.deleteChar();
+            d.insertText(QStringLiteral(" "));
+            ++changes;
+        }
+    }
+    edit.endEditBlock();
+    emit message(changes ? tr("Cleaned up %n place(s).", "", changes) : tr("Nothing to clean up."), changes ? Toast::Success : Toast::Info);
+}
+
+void WordDocument::textToTable()
+{
+    if (m_edit->isReadOnly()) return;
+    QTextCursor c = m_edit->textCursor();
+    if (!c.hasSelection()) {
+        emit message(tr("Select the lines you want to turn into a table. Separate the cells with tabs, semicolons or commas."), Toast::Info);
+        return;
+    }
+    QStringList lines = c.selection().toPlainText().split(QLatin1Char('\n'));
+    while (!lines.isEmpty() && lines.last().trimmed().isEmpty()) lines.removeLast();
+    if (lines.isEmpty()) return;
+    auto occurrences = [&lines](QChar s) {
+        int n = 0;
+        for (const QString &l : lines) n += l.count(s);
+        return n;
+    };
+    QChar sep = QLatin1Char('\t');
+    if (occurrences(sep) == 0) sep = occurrences(QLatin1Char(';')) > 0 ? QLatin1Char(';') : QLatin1Char(',');
+    QList<QStringList> rows;
+    int cols = 1;
+    for (const QString &l : lines) {
+        QStringList fields = l.split(sep);
+        for (QString &f : fields) f = f.trimmed();
+        cols = qMax(cols, int(fields.size()));
+        rows.append(fields);
+    }
+    QTextTableFormat tf;
+    tf.setBorder(1);
+    tf.setBorderStyle(QTextFrameFormat::BorderStyle_Solid);
+    tf.setBorderBrush(QColor("#808080"));
+    tf.setCellPadding(5);
+    tf.setCellSpacing(0);
+    tf.setBorderCollapse(true);
+    tf.setWidth(QTextLength(QTextLength::PercentageLength, 100));
+    c.beginEditBlock();
+    c.removeSelectedText();
+    QTextTable *t = c.insertTable(int(rows.size()), cols, tf);
+    for (int r = 0; r < rows.size(); ++r)
+        for (int col = 0; col < rows[r].size(); ++col)
+            if (!rows[r][col].isEmpty()) t->cellAt(r, col).firstCursorPosition().insertText(rows[r][col]);
+    c.endEditBlock();
+}
+
+void WordDocument::tableToText()
+{
+    if (m_edit->isReadOnly()) return;
+    QTextCursor c = m_edit->textCursor();
+    QTextTable *t = c.currentTable();
+    if (!t) {
+        emit message(tr("Place the cursor inside a table first."), Toast::Info);
+        return;
+    }
+    QStringList lines;
+    for (int r = 0; r < t->rows(); ++r) {
+        QStringList cells;
+        for (int col = 0; col < t->columns(); ++col) {
+            QTextCursor cc = t->cellAt(r, col).firstCursorPosition();
+            cc.setPosition(t->cellAt(r, col).lastCursorPosition().position(), QTextCursor::KeepAnchor);
+            QString text = cc.selection().toPlainText();
+            cells << text.replace(QLatin1Char('\n'), QLatin1Char(' '));
+        }
+        lines << cells.join(QLatin1Char('\t'));
+    }
+    QTextCursor del(m_edit->document());
+    del.setPosition(t->firstPosition() - 1);
+    del.setPosition(t->lastPosition() + 1, QTextCursor::KeepAnchor);
+    del.beginEditBlock();
+    del.removeSelectedText();
+    del.insertText(lines.join(QLatin1Char('\n')));
+    del.endEditBlock();
+}
+
+void WordDocument::insertSampleText(int paragraphs)
+{
+    if (m_edit->isReadOnly()) return;
+    static const char *lorem[] = {
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer nec odio. Praesent libero. Sed cursus ante dapibus diam. Sed nisi. Nulla quis sem at nibh elementum imperdiet.",
+        "Duis sagittis ipsum. Praesent mauris. Fusce nec tellus sed augue semper porta. Mauris massa. Vestibulum lacinia arcu eget nulla. Class aptent taciti sociosqu ad litora torquent per conubia nostra.",
+        "Curabitur sodales ligula in libero. Sed dignissim lacinia nunc. Curabitur tortor. Pellentesque nibh. Aenean quam. In scelerisque sem at dolor. Maecenas mattis. Sed convallis tristique sem."
+    };
+    QTextCursor c = m_edit->textCursor();
+    c.beginEditBlock();
+    for (int i = 0; i < qBound(1, paragraphs, 3); ++i) {
+        if (i > 0) c.insertBlock();
+        c.insertText(QString::fromLatin1(lorem[i]));
+    }
+    c.endEditBlock();
 }

@@ -42,7 +42,20 @@ bool write(const QTextDocument *src, const PageSetup &ps, const QString &path, Q
             p.setPen(QColor(90, 90, 90));
             p.setFont(QFont(QStringLiteral("Arial"), 9));
             p.drawText(QRectF(m.left(), ps.pageSizePx().height() - m.bottom() * 0.7, content.width(), 20),
-                       Qt::AlignHCenter | Qt::AlignTop, QString::number(i + 1));
+                       (ps.footerText.isEmpty() ? Qt::AlignHCenter : Qt::AlignRight) | Qt::AlignTop, QString::number(i + 1));
+        }
+        if (!ps.headerText.isEmpty() || !ps.footerText.isEmpty()) {
+            auto expand = [&](QString t) {
+                t.replace(QLatin1String("{pages}"), QString::number(pages));
+                t.replace(QLatin1String("{page}"), QString::number(i + 1));
+                return t;
+            };
+            p.setPen(QColor(90, 90, 90));
+            p.setFont(QFont(QStringLiteral("Arial"), 9));
+            if (!ps.headerText.isEmpty())
+                p.drawText(QRectF(m.left(), m.top() * 0.2, content.width(), m.top() * 0.6), Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextWordWrap, expand(ps.headerText));
+            if (!ps.footerText.isEmpty())
+                p.drawText(QRectF(m.left(), ps.pageSizePx().height() - m.bottom() * 0.8, content.width(), m.bottom() * 0.6), Qt::AlignHCenter | Qt::AlignVCenter | Qt::TextWordWrap, expand(ps.footerText));
         }
     }
     p.end();
