@@ -4,5 +4,5 @@ HEADERS += \
     $$PWD/importexport/docxio.h $$PWD/importexport/htmlio.h $$PWD/importexport/pdfexport.h
 SOURCES += \
     $$PWD/document/worddocument.cpp $$PWD/editor/pageview.cpp $$PWD/editor/ruler.cpp \
-    $$PWD/editor/findbar.cpp $$PWD/editor/wordworkspace.cpp \
+    $$PWD/editor/findbar.cpp $$PWD/editor/wordworkspace.cpp $$PWD/editor/wordfeatures.cpp \
     $$PWD/importexport/docxio.cpp $$PWD/importexport/htmlio.cpp $$PWD/importexport/pdfexport.cpp

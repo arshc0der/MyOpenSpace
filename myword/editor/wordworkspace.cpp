@@ -38,9 +38,14 @@ WordWorkspace::WordWorkspace(QWidget *parent) : Workspace(ApplicationManager::Ap
     buildFile();
     buildHome();
     buildInsert();
+    buildDesign();
     buildLayout();
+    buildReferences();
+    buildMailings();
     buildReview();
     buildView();
+    buildDeveloper();
+    buildCopilot();
     buildStatusBar();
     m_ribbon->setCurrentIndex(1); // Home
 }
@@ -75,6 +80,7 @@ void WordWorkspace::buildFile()
         ex->addSmall(a);
     }
     page->addGroup(tr("Close"))->addLarge(m_actClose);
+    extendFile(page);
 }
 
 // ------------------------------------------------------------------ Home
@@ -240,6 +246,7 @@ void WordWorkspace::buildHome()
     edit->beginColumn();
     edit->addSmall(find);
     edit->addSmall(repl);
+    extendHome(page);
 }
 
 // ------------------------------------------------------------------ Insert
@@ -340,6 +347,7 @@ void WordWorkspace::buildInsert()
     QAction *endnote = editAction(tr("Endnote"), QStringLiteral("notes"));
     connect(endnote, &QAction::triggered, this, [this] { if (auto *d = wordDoc()) d->insertEndnote(); });
     page->addGroup(tr("Notes"))->addLarge(endnote);
+    extendInsert(page);
 }
 
 // ------------------------------------------------------------------ Layout
@@ -433,6 +441,7 @@ void WordWorkspace::buildLayout()
     RibbonGroup *shade = page->addGroup(tr("Shading"));
     shade->addLarge(editAction(tr("Paragraph"), QStringLiteral("fill")), paraShade);
     shade->addLarge(editAction(tr("Table cell"), QStringLiteral("fill")), cellShade);
+    extendLayout(page);
 }
 
 // ------------------------------------------------------------------ Review
@@ -537,6 +546,7 @@ void WordWorkspace::buildReview()
         syncStatus();
     });
     page->addGroup(tr("Goals"))->addLarge(goal);
+    extendReview(page);
 }
 
 // ------------------------------------------------------------------ View
@@ -590,6 +600,7 @@ void WordWorkspace::buildView()
     aids->addLarge(focus);
     connect(m_viewMode, &QAction::toggled, mode, &QAction::setChecked);
     connect(mode, &QAction::toggled, m_viewMode, &QAction::setChecked);
+    extendView(page);
 }
 
 // ------------------------------------------------------------------ Status bar + sync

@@ -168,8 +168,30 @@ void PageView::drawBackground(QPainter *p, const QRectF &rect)
             p->setBrush(QColor(0, 0, 0, ThemeManager::instance().isDark() ? 16 : 7));
             p->drawRoundedRect(sheet.adjusted(-i, -i + 4, i, i + 4), 3 + i, 3 + i);
         }
-        p->setBrush(Qt::white);
+        p->setBrush(m_ps.pageColor);
         p->drawRect(sheet);
+
+        if (!m_ps.watermarkText.isEmpty()) { // watermark behind the text
+            p->save();
+            p->setClipRect(sheet);
+            p->translate(sheet.center());
+            if (m_ps.watermarkDiagonal) p->rotate(-45);
+            QFont wf(QStringLiteral("Arial"));
+            wf.setBold(true);
+            wf.setPixelSize(qMax(8, int(m_ps.watermarkSize * 4.0 / 3.0)));
+            p->setFont(wf);
+            QColor wc = m_ps.watermarkColor;
+            wc.setAlpha(110);
+            p->setPen(wc);
+            p->drawText(QRectF(-page.width(), -300, page.width() * 2, 600), Qt::AlignCenter, m_ps.watermarkText);
+            p->restore();
+        }
+        if (m_ps.pageBorder) {
+            const QMarginsF bm = m_ps.marginsPx();
+            p->setPen(QPen(m_ps.pageBorderColor, m_ps.pageBorderWidth));
+            p->setBrush(Qt::NoBrush);
+            p->drawRect(sheet.adjusted(bm.left() * 0.5, bm.top() * 0.5, -bm.right() * 0.5, -bm.bottom() * 0.5));
+        }
 
         if (!m_ps.headerText.isEmpty() || !m_ps.footerText.isEmpty()) { // header and footer text in the page margins
             const QMarginsF mg = m_ps.marginsPx();
@@ -198,4 +220,15 @@ bool PageView::eventFilter(QObject *o, QEvent *e)
         return true;
     }
     return QGraphicsView::eventFilter(o, e);
+}
+
+void PageView::fitPages(int across, bool wholePage)
+{
+    const QSizeF page = m_ps.pageSizePx();
+    across = qMax(1, across);
+    const qreal availW = qMax<qreal>(100, viewport()->width() - 80);
+    const qreal availH = qMax<qreal>(100, viewport()->height() - 50);
+    qreal z = availW / (page.width() * across + 24.0 * (across - 1));
+    if (wholePage) z = qMin(z, availH / page.height());
+    setZoom(qBound<qreal>(0.2, z, 4.0));
 }

@@ -32,6 +32,28 @@ bool write(const QTextDocument *src, const PageSetup &ps, const QString &path, Q
     const int pages = qMax(1, doc->pageCount());
     for (int i = 0; i < pages; ++i) {
         if (i > 0) pdf.newPage();
+        if (ps.pageColor != QColor(Qt::white)) p.fillRect(QRectF(QPointF(0, 0), ps.pageSizePx()), ps.pageColor);
+        if (!ps.watermarkText.isEmpty()) {
+            p.save();
+            const QSizeF pg = ps.pageSizePx();
+            p.setClipRect(QRectF(QPointF(0, 0), pg));
+            p.translate(pg.width() / 2, pg.height() / 2);
+            if (ps.watermarkDiagonal) p.rotate(-45);
+            QFont wf(QStringLiteral("Arial"));
+            wf.setBold(true);
+            wf.setPixelSize(qMax(8, int(ps.watermarkSize * 4.0 / 3.0)));
+            p.setFont(wf);
+            QColor wc = ps.watermarkColor;
+            wc.setAlpha(110);
+            p.setPen(wc);
+            p.drawText(QRectF(-pg.width(), -300, pg.width() * 2, 600), Qt::AlignCenter, ps.watermarkText);
+            p.restore();
+        }
+        if (ps.pageBorder) {
+            p.setPen(QPen(ps.pageBorderColor, ps.pageBorderWidth));
+            p.setBrush(Qt::NoBrush);
+            p.drawRect(QRectF(QPointF(0, 0), ps.pageSizePx()).adjusted(m.left() * 0.5, m.top() * 0.5, -m.right() * 0.5, -m.bottom() * 0.5));
+        }
         p.save();
         p.translate(m.left(), m.top() - i * content.height());
         const QRectF clip(0, i * content.height(), content.width(), content.height());

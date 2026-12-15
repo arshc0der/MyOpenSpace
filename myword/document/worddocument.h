@@ -98,6 +98,24 @@ public:
     void textToTable();
     void tableToText();
     void insertSampleText(int paragraphs);
+    // --- pages and objects
+    void insertCoverPage(const QString &title, const QString &subtitle, const QString &author, const QString &date, int style);
+    void insertBlankPage();
+    void insertTextBox();
+    void insertSignatureLine(const QString &name, const QString &role);
+    void insertScientificNotation();            // "x 10" followed by a superscript exponent
+    void insertCaption(const QString &label, const QString &text, bool above);
+    bool updateTableOfContents();               // rebuilds an existing table of contents from the headings
+    // --- bookmarks (named anchors on text)
+    QStringList bookmarks() const;
+    bool addBookmark(const QString &name);
+    bool goToBookmark(const QString &name);
+    void deleteBookmark(const QString &name);
+    // --- whole-document formatting
+    void setDocumentFont(const QString &family);
+    void applySpacingPreset(int preset);        // 0 default, 1 compact, 2 relaxed, 3 open
+    void selectAllText();
+    void markAsFinal();
     void insertHorizontalRule();
     void pastePlainText();
     void formatPainter();

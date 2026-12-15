@@ -1,4 +1,7 @@
 #pragma once
+#include <QKeySequence>
+#include <initializer_list>
+
 #include "ui/workspace/workspace.h"
 
 class ColorMenu;
@@ -9,6 +12,8 @@ class FontPicker;
 class QLabel;
 class QSlider;
 class RibbonButton;
+class RibbonGroup;
+class RibbonPage;
 class WordDocument;
 
 // MyWord ribbon (File, Home, Insert, Layout, Review, View), status bar and document factory.
@@ -32,6 +37,31 @@ private:
     void buildReview();
     void buildView();
     void buildStatusBar();
+
+    // ---- feature tabs and "under development" buttons (wordfeatures.cpp)
+    struct SoonItem { const char *title; const char *icon; const char *details; };
+    void buildDesign();
+    void buildReferences();
+    void buildMailings();
+    void buildDeveloper();
+    void buildCopilot();
+    void extendFile(RibbonPage *page);
+    void extendHome(RibbonPage *page);
+    void extendInsert(RibbonPage *page);
+    void extendLayout(RibbonPage *page);
+    void extendReview(RibbonPage *page);
+    void extendView(RibbonPage *page);
+    QAction *soon(const QString &title, const QString &icon, const QString &details = QString(), const QKeySequence &shortcut = QKeySequence());
+    QMenu *soonMenu(std::initializer_list<SoonItem> items);
+    void addSoonGroup(RibbonPage *page, const QString &title, std::initializer_list<SoonItem> items, int largeCount = 0);
+    void coverPageDialog();
+    void signatureDialog();
+    void bookmarkDialog();
+    void captionDialog();
+    void watermarkDialog();
+    void pageBorderDialog();
+    void propertiesDialog();
+    void translateSelection();
     QAction *editAction(const QString &text, const QString &icon, const QKeySequence &sc = {}, bool checkable = false);
     void showWordCount();
     void insertTableDialog();

@@ -20,6 +20,7 @@ public:
     qreal zoom() const { return m_zoom; }
     void setZoom(qreal z);
     void fitWidth();
+    void fitPages(int across, bool wholePage); // zoom so that `across` pages fit side by side (optionally the whole height too)
     int pageCount() const;
     qreal pageStep() const { return m_pageStep; } // distance between the tops of two pages
     int pageOfCursor() const;

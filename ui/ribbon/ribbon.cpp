@@ -4,6 +4,11 @@
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPropertyAnimation>
+#include <QScrollArea>
+#include <QScrollBar>
+#include <QToolButton>
+#include <QWheelEvent>
 #include <QVBoxLayout>
 
 #include "core/designtokens.h"
@@ -77,6 +82,78 @@ void RibbonGroup::paintEvent(QPaintEvent *)
 }
 
 // ---------------- RibbonPage ----------------
+// Wraps a ribbon page so that a page wider than the window scrolls sideways (mouse wheel or the edge arrows)
+// instead of forcing the window to grow.
+class RibbonScroll : public QScrollArea
+{
+public:
+    explicit RibbonScroll(QWidget *parent) : QScrollArea(parent)
+    {
+        setFrameShape(QFrame::NoFrame);
+        setWidgetResizable(true);
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        viewport()->setAutoFillBackground(false);
+        setAutoFillBackground(false);
+        m_left = makeArrow(QStringLiteral("‹"), -1);
+        m_right = makeArrow(QStringLiteral("›"), 1);
+        connect(horizontalScrollBar(), &QScrollBar::rangeChanged, this, [this] { updateArrows(); });
+        connect(horizontalScrollBar(), &QScrollBar::valueChanged, this, [this] { updateArrows(); });
+    }
+
+protected:
+    void wheelEvent(QWheelEvent *e) override
+    {
+        QScrollBar *bar = horizontalScrollBar();
+        if (bar->maximum() == 0) { e->ignore(); return; }
+        const int delta = e->angleDelta().x() != 0 ? e->angleDelta().x() : e->angleDelta().y();
+        bar->setValue(bar->value() - delta);
+        e->accept();
+    }
+    void resizeEvent(QResizeEvent *e) override
+    {
+        QScrollArea::resizeEvent(e);
+        updateArrows();
+    }
+
+private:
+    QToolButton *makeArrow(const QString &glyph, int dir)
+    {
+        auto *b = new QToolButton(this);
+        b->setText(glyph);
+        b->setAutoRaise(true);
+        b->setCursor(Qt::PointingHandCursor);
+        b->setFixedSize(18, 44);
+        b->setFocusPolicy(Qt::NoFocus);
+        b->hide();
+        connect(b, &QToolButton::clicked, this, [this, dir] {
+            auto *anim = new QPropertyAnimation(horizontalScrollBar(), "value", this);
+            anim->setDuration(180);
+            anim->setStartValue(horizontalScrollBar()->value());
+            anim->setEndValue(horizontalScrollBar()->value() + dir * 260);
+            anim->start(QAbstractAnimation::DeleteWhenStopped);
+        });
+        return b;
+    }
+    void updateArrows()
+    {
+        const Palette &pal = ThemeManager::instance().palette();
+        const QString css = QStringLiteral("QToolButton{background:%1;border:1px solid %2;border-radius:6px;color:%3;font-size:16px;}"
+                                           "QToolButton:hover{background:%4;}")
+                                .arg(pal.surface.name(), pal.border.name(), pal.text.name(), pal.surfaceHover.name());
+        m_left->setStyleSheet(css);
+        m_right->setStyleSheet(css);
+        QScrollBar *bar = horizontalScrollBar();
+        m_left->setVisible(bar->value() > 0);
+        m_right->setVisible(bar->value() < bar->maximum());
+        m_left->move(2, (height() - m_left->height()) / 2);
+        m_right->move(width() - m_right->width() - 2, (height() - m_right->height()) / 2);
+        m_left->raise();
+        m_right->raise();
+    }
+    QToolButton *m_left, *m_right;
+};
+
 RibbonPage::RibbonPage(QWidget *parent) : QWidget(parent)
 {
     m_layout = new QHBoxLayout(this);
@@ -180,8 +257,10 @@ Ribbon::Ribbon(QWidget *parent) : QWidget(parent)
 
 RibbonPage *Ribbon::addPage(const QString &title, bool primary)
 {
-    auto *page = new RibbonPage(m_pages);
-    m_pages->addWidget(page);
+    auto *scroll = new RibbonScroll(m_pages);
+    auto *page = new RibbonPage;
+    scroll->setWidget(page);
+    m_pages->addWidget(scroll);
     m_strip->addTab(title, primary);
     return page;
 }

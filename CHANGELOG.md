@@ -36,6 +36,9 @@ See [docs/ROADMAP.md](docs/ROADMAP.md) for the full list.
   - More text formatting: **Increase / Decrease font size** (Ctrl+] and Ctrl+[), **underline styles** (dashed, dotted, dash-dot, wavy), **character spacing**, **Small Caps**, and **bullet and numbering styles** (circle, square, a. b. c., A. B. C., i. ii. iii., I. II. III.).
   - **Clean up text**: remove extra spaces, trailing spaces and empty paragraphs, or join lines into one paragraph.
   - **Convert text to table** and **table to text**, and **Sample text** (placeholder paragraphs) in the *Insert* tab.
+  - **New tabs: Design, References, Mailings, Developer and Copilot**, and new groups on File, Home, Insert, Layout, Review and View, covering the Microsoft Word feature list. Features that are not built yet are real ribbon buttons that open a *Under development* dialog explaining what they will do.
+  - **Working now:** Cover page, Blank page, Text box, Signature line, Bookmarks, Captions, Update table of contents, Watermark, Page borders, Page color, Document fonts and paragraph spacing presets, Select all, Scientific notation, Math / Greek / Fractions / Emoji symbols, One page and Multiple pages zoom, Document properties, Save a copy, Translate (opens Google Translate) and Mark as final.
+  - The ribbon scrolls sideways (mouse wheel or edge arrows) when a tab is wider than the window.
   - **Navigation** (*View → Headings*): a list of your headings; click one to jump to it.
   - Pages now show as separate sheets with a gap between them, and *Ctrl+Enter* inserts a page break.
 - **MyExcel**

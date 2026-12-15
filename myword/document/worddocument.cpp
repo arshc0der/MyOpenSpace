@@ -1179,3 +1179,310 @@ void WordDocument::insertSampleText(int paragraphs)
     }
     c.endEditBlock();
 }
+
+void WordDocument::insertCoverPage(const QString &title, const QString &subtitle, const QString &author, const QString &date, int style)
+{
+    if (m_edit->isReadOnly()) return;
+    QTextCursor c(m_edit->document());
+    c.setPosition(0);
+    const QTextBlockFormat origBf = c.blockFormat();
+    const QColor accent = style == 1 ? QColor("#1F9D6B") : style == 2 ? QColor("#1B1E27") : QColor("#2F4FD8");
+    const Qt::Alignment align = style == 1 ? Qt::AlignLeft : Qt::AlignHCenter;
+    auto format = [&](qreal pt, bool bold, const QColor &color, qreal top, qreal bottom) {
+        QTextBlockFormat bf;
+        bf.setAlignment(align);
+        bf.setTopMargin(top);
+        bf.setBottomMargin(bottom);
+        QTextCharFormat cf;
+        cf.setFontPointSize(pt);
+        cf.setFontWeight(bold ? QFont::Bold : QFont::Normal);
+        cf.setForeground(color);
+        return qMakePair(bf, cf);
+    };
+    c.beginEditBlock();
+    auto t = format(style == 1 ? 40 : 34, true, accent, 180, 8);
+    c.setBlockFormat(t.first);
+    c.insertText(title, t.second);
+    if (!subtitle.isEmpty()) {
+        auto s = format(16, false, QColor("#5B6478"), 0, 40);
+        c.insertBlock(s.first, s.second);
+        c.insertText(subtitle, s.second);
+    }
+    if (!author.isEmpty()) {
+        auto a = format(13, true, QColor("#1B1E27"), subtitle.isEmpty() ? 40 : 120, 2);
+        c.insertBlock(a.first, a.second);
+        c.insertText(author, a.second);
+    }
+    if (!date.isEmpty()) {
+        auto d = format(12, false, QColor("#5B6478"), author.isEmpty() ? 40 : 0, 0);
+        c.insertBlock(d.first, d.second);
+        c.insertText(date, d.second);
+    }
+    QTextBlockFormat rest = origBf; // the old first paragraph starts on page two
+    rest.setPageBreakPolicy(QTextFormat::PageBreak_AlwaysBefore);
+    c.insertBlock(rest, QTextCharFormat());
+    c.endEditBlock();
+}
+
+void WordDocument::insertBlankPage()
+{
+    insertPageBreak();
+    insertPageBreak();
+}
+
+void WordDocument::insertTextBox()
+{
+    if (m_edit->isReadOnly()) return;
+    QTextCursor c = m_edit->textCursor();
+    if (c.currentTable()) {
+        emit message(tr("A text box cannot be placed inside a table."), Toast::Info);
+        return;
+    }
+    QTextTableFormat tf;
+    tf.setBorder(1.5);
+    tf.setBorderStyle(QTextFrameFormat::BorderStyle_Solid);
+    tf.setBorderBrush(QColor("#4F6BED"));
+    tf.setCellPadding(12);
+    tf.setCellSpacing(0);
+    tf.setWidth(QTextLength(QTextLength::PercentageLength, 60));
+    tf.setAlignment(Qt::AlignHCenter);
+    c.beginEditBlock();
+    QTextTable *t = c.insertTable(1, 1, tf);
+    QTextTableCellFormat cell;
+    cell.setBackground(QColor("#F5F7FF"));
+    t->cellAt(0, 0).setFormat(cell);
+    t->cellAt(0, 0).firstCursorPosition().insertText(tr("Type your text here"));
+    c.endEditBlock();
+    QTextCursor sel = t->cellAt(0, 0).firstCursorPosition();
+    sel.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+    m_edit->setTextCursor(sel);
+}
+
+void WordDocument::insertSignatureLine(const QString &name, const QString &role)
+{
+    if (m_edit->isReadOnly()) return;
+    QTextCursor c = m_edit->textCursor();
+    c.beginEditBlock();
+    QTextBlockFormat first;
+    first.setTopMargin(28);
+    c.insertBlock(first, QTextCharFormat());
+    c.insertText(QStringLiteral("X  ____________________________________"));
+    QTextBlockFormat tight;
+    tight.setTopMargin(2);
+    QTextCharFormat bold;
+    bold.setFontWeight(QFont::Bold);
+    c.insertBlock(tight, bold);
+    c.insertText(name.isEmpty() ? tr("Signer name") : name, bold);
+    if (!role.isEmpty()) {
+        QTextCharFormat small;
+        small.setFontPointSize(9);
+        small.setForeground(QColor("#5B6478"));
+        c.insertBlock(tight, small);
+        c.insertText(role, small);
+    }
+    c.insertBlock(QTextBlockFormat(), QTextCharFormat());
+    c.endEditBlock();
+    m_edit->setTextCursor(c);
+}
+
+void WordDocument::insertScientificNotation()
+{
+    if (m_edit->isReadOnly()) return;
+    QTextCursor c = m_edit->textCursor();
+    c.beginEditBlock();
+    QTextCharFormat normal;
+    normal.setVerticalAlignment(QTextCharFormat::AlignNormal);
+    QTextCharFormat sup;
+    sup.setVerticalAlignment(QTextCharFormat::AlignSuperScript);
+    c.insertText(QString::fromUtf8("× 10"), normal);
+    c.insertText(QStringLiteral("n"), sup);
+    c.mergeCharFormat(normal);
+    c.endEditBlock();
+    m_edit->setTextCursor(c);
+}
+
+void WordDocument::insertCaption(const QString &label, const QString &text, bool above)
+{
+    if (m_edit->isReadOnly()) return;
+    QTextDocument *doc = m_edit->document();
+    const QRegularExpression numbered(QStringLiteral("^%1 (\\d+)").arg(QRegularExpression::escape(label)));
+    int highest = 0;
+    for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
+        const QRegularExpressionMatch m = numbered.match(b.text());
+        if (m.hasMatch()) highest = qMax(highest, m.captured(1).toInt());
+    }
+    QString caption = QStringLiteral("%1 %2").arg(label).arg(highest + 1);
+    if (!text.trimmed().isEmpty()) caption += QStringLiteral(": ") + text.trimmed();
+
+    QTextBlockFormat bf;
+    bf.setAlignment(Qt::AlignHCenter);
+    bf.setTopMargin(4);
+    bf.setBottomMargin(10);
+    QTextCharFormat cf;
+    cf.setFontPointSize(10);
+    cf.setFontItalic(true);
+    cf.setForeground(QColor("#44546A"));
+
+    QTextCursor c = m_edit->textCursor();
+    c.beginEditBlock();
+    if (above) {
+        const QTextBlockFormat origBf = c.blockFormat();
+        const QTextCharFormat origCf = c.charFormat();
+        c.movePosition(QTextCursor::StartOfBlock);
+        c.setBlockFormat(bf);
+        c.insertText(caption, cf);
+        c.insertBlock(origBf, origCf);
+    } else {
+        c.movePosition(QTextCursor::EndOfBlock);
+        c.insertBlock(bf, cf);
+        c.insertText(caption, cf);
+    }
+    c.endEditBlock();
+}
+
+bool WordDocument::updateTableOfContents()
+{
+    if (m_edit->isReadOnly()) return false;
+    QTextDocument *doc = m_edit->document();
+    const QString title = tr("Table of Contents");
+    QTextBlock start;
+    for (QTextBlock b = doc->begin(); b.isValid(); b = b.next())
+        if (b.text() == title) { start = b; break; }
+    if (!start.isValid()) {
+        emit message(tr("There is no table of contents yet. Insert one first."), Toast::Info);
+        return false;
+    }
+    int endPos = start.position() + start.length() - 1;
+    for (QTextBlock b = start.next(); b.isValid(); b = b.next()) {
+        const QString text = b.text();
+        if (text.isEmpty() || !text.contains(QLatin1Char('\t')) || !text.at(text.size() - 1).isDigit()) break;
+        endPos = b.position() + b.length() - 1;
+    }
+    QTextCursor del(doc);
+    del.beginEditBlock();
+    del.setPosition(start.position());
+    del.setPosition(endPos, QTextCursor::KeepAnchor);
+    del.removeSelectedText();
+    m_edit->setTextCursor(del);
+    insertTableOfContents();
+    del.endEditBlock();
+    return true;
+}
+
+QStringList WordDocument::bookmarks() const
+{
+    QStringList names;
+    for (QTextBlock b = m_edit->document()->begin(); b.isValid(); b = b.next())
+        for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+            const QTextCharFormat cf = it.fragment().charFormat();
+            if (cf.isAnchor() && cf.anchorHref().isEmpty()) // an anchor without a target address is a bookmark
+                for (const QString &n : cf.anchorNames())
+                    if (!names.contains(n)) names << n;
+        }
+    names.sort(Qt::CaseInsensitive);
+    return names;
+}
+
+bool WordDocument::addBookmark(const QString &name)
+{
+    if (m_edit->isReadOnly() || name.trimmed().isEmpty()) return false;
+    QTextCursor c = m_edit->textCursor();
+    if (!c.hasSelection()) c.select(QTextCursor::WordUnderCursor);
+    if (!c.hasSelection()) {
+        emit message(tr("Select some text first, then add the bookmark."), Toast::Info);
+        return false;
+    }
+    QTextCharFormat cf;
+    cf.setAnchor(true);
+    cf.setAnchorNames({ name.trimmed() });
+    c.mergeCharFormat(cf);
+    return true;
+}
+
+bool WordDocument::goToBookmark(const QString &name)
+{
+    for (QTextBlock b = m_edit->document()->begin(); b.isValid(); b = b.next())
+        for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+            const QTextCharFormat cf = it.fragment().charFormat();
+            if (cf.isAnchor() && cf.anchorNames().contains(name)) {
+                QTextCursor c(m_edit->document());
+                c.setPosition(it.fragment().position());
+                c.setPosition(it.fragment().position() + it.fragment().length(), QTextCursor::KeepAnchor);
+                m_edit->setTextCursor(c);
+                m_view->ensureCursorVisible();
+                m_edit->setFocus();
+                return true;
+            }
+        }
+    return false;
+}
+
+void WordDocument::deleteBookmark(const QString &name)
+{
+    if (m_edit->isReadOnly()) return;
+    QTextDocument *doc = m_edit->document();
+    QTextCursor edit(doc);
+    edit.beginEditBlock();
+    for (QTextBlock b = doc->begin(); b.isValid(); b = b.next())
+        for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+            const QTextCharFormat cf = it.fragment().charFormat();
+            if (cf.isAnchor() && cf.anchorHref().isEmpty() && cf.anchorNames().contains(name)) {
+                QTextCursor c(doc);
+                c.setPosition(it.fragment().position());
+                c.setPosition(it.fragment().position() + it.fragment().length(), QTextCursor::KeepAnchor);
+                QTextCharFormat none;
+                none.setAnchor(false);
+                none.setAnchorNames(QStringList());
+                c.mergeCharFormat(none);
+            }
+        }
+    edit.endEditBlock();
+}
+
+void WordDocument::setDocumentFont(const QString &family)
+{
+    if (m_edit->isReadOnly()) return;
+    QTextDocument *doc = m_edit->document();
+    QFont f = doc->defaultFont();
+    f.setFamily(family);
+    doc->setDefaultFont(f);
+    QTextCursor c(doc);
+    c.select(QTextCursor::Document);
+    QTextCharFormat cf;
+    cf.setFontFamilies({ family });
+    c.beginEditBlock();
+    c.mergeCharFormat(cf);
+    c.endEditBlock();
+    emit stateChanged();
+}
+
+void WordDocument::applySpacingPreset(int preset)
+{
+    if (m_edit->isReadOnly()) return;
+    const qreal after = preset == 0 ? 6 : preset == 1 ? 0 : preset == 2 ? 12 : 18;
+    const qreal line = preset == 1 ? 100 : preset == 2 ? 115 : preset == 3 ? 150 : 108;
+    QTextDocument *doc = m_edit->document();
+    QTextCursor edit(doc);
+    edit.beginEditBlock();
+    for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
+        QTextBlockFormat bf;
+        bf.setTopMargin(0);
+        bf.setBottomMargin(after);
+        bf.setLineHeight(line, QTextBlockFormat::ProportionalHeight);
+        QTextCursor bc(b);
+        bc.mergeBlockFormat(bf);
+    }
+    edit.endEditBlock();
+}
+
+void WordDocument::selectAllText()
+{
+    m_edit->selectAll();
+    m_edit->setFocus();
+}
+
+void WordDocument::markAsFinal()
+{
+    setViewMode(true);
+    emit message(tr("Marked as final. Editing is turned off; choose Editing in the Editing menu to change it again."), Toast::Info);
+}
