@@ -16,7 +16,9 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QFormLayout>
+#include <QDir>
 #include <QImage>
+#include <QPixmap>
 #include <QInputDialog>
 #include <QKeyEvent>
 #include <QMouseEvent>
@@ -30,6 +32,8 @@
 #include <QTextBlock>
 #include <QTextDocument>
 #include <QTextOption>
+#include <QMap>
+#include <QPen>
 #include <algorithm>
 #include <QTextDocumentWriter>
 #include <QTextEdit>
@@ -545,6 +549,23 @@ bool WordDocument::eventFilter(QObject *o, QEvent *e)
                 c.insertBlock(bf);
                 m_edit->setTextCursor(c);
                 return true;
+            }
+        }
+    }
+    if (o == m_edit->viewport() && e->type() == QEvent::MouseButtonPress && !m_viewMode) {
+        auto *me = static_cast<QMouseEvent *>(e);
+        if (me->button() == Qt::LeftButton) { // a click on a picture selects it, so the picture tools know which one to change
+            QTextDocument *doc = m_edit->document();
+            const int hit = doc->documentLayout()->hitTest(me->position(), Qt::ExactHit);
+            if (hit >= 0 && hit < doc->characterCount() - 1 && doc->characterAt(hit) == QChar::ObjectReplacementCharacter) {
+                QTextCursor c(doc);
+                c.setPosition(hit);
+                c.setPosition(hit + 1, QTextCursor::KeepAnchor);
+                if (c.charFormat().isImageFormat()) {
+                    m_edit->setTextCursor(c);
+                    m_edit->setFocus();
+                    return true;
+                }
             }
         }
     }
@@ -1377,7 +1398,7 @@ QStringList WordDocument::bookmarks() const
             const QTextCharFormat cf = it.fragment().charFormat();
             if (cf.isAnchor() && cf.anchorHref().isEmpty()) // an anchor without a target address is a bookmark
                 for (const QString &n : cf.anchorNames())
-                    if (!names.contains(n)) names << n;
+                    if (!names.contains(n) && !n.startsWith(QLatin1String("index:"))) names << n; // "index:" anchors belong to the index
         }
     names.sort(Qt::CaseInsensitive);
     return names;
@@ -1485,4 +1506,432 @@ void WordDocument::markAsFinal()
 {
     setViewMode(true);
     emit message(tr("Marked as final. Editing is turned off; choose Editing in the Editing menu to change it again."), Toast::Info);
+}
+
+bool WordDocument::findImage(QTextCursor *where, QTextImageFormat *fmt) const
+{
+    QTextDocument *doc = m_edit->document();
+    const QTextCursor cur = m_edit->textCursor();
+    auto tryAt = [&](int start) {
+        if (start < 0 || start >= doc->characterCount() - 1) return false;
+        if (doc->characterAt(start) != QChar::ObjectReplacementCharacter) return false;
+        QTextCursor c(doc);
+        c.setPosition(start);
+        c.setPosition(start + 1, QTextCursor::KeepAnchor);
+        const QTextCharFormat cf = c.charFormat();
+        if (!cf.isImageFormat()) return false;
+        if (where) *where = c;
+        if (fmt) *fmt = cf.toImageFormat();
+        return true;
+    };
+    if (cur.hasSelection()) return tryAt(cur.selectionStart());
+    return tryAt(cur.position()) || tryAt(cur.position() - 1);
+}
+
+QImage WordDocument::imageData(const QTextImageFormat &fmt) const
+{
+    const QVariant v = m_edit->document()->resource(QTextDocument::ImageResource, QUrl(fmt.name()));
+    QImage img = v.value<QImage>();
+    if (img.isNull()) img = v.value<QPixmap>().toImage();
+    if (img.isNull()) img = QImage(fmt.name());
+    return img;
+}
+
+bool WordDocument::replaceImage(const QImage &img, ImageScale mode)
+{
+    QTextCursor c;
+    QTextImageFormat f;
+    if (m_edit->isReadOnly() || img.isNull() || !findImage(&c, &f)) return false;
+    const QImage old = imageData(f);
+    const QString name = QStringLiteral("myword-image-") + QUuid::createUuid().toString(QUuid::Id128);
+    m_edit->document()->addResource(QTextDocument::ImageResource, QUrl(name), img);
+    QTextImageFormat nf = f;
+    nf.setName(name);
+    const qreal oldW = f.width() > 0 ? f.width() : qreal(old.width());
+    qreal w = oldW;
+    if (mode == ScalePixels && old.width() > 0) w = img.width() * (oldW / old.width()); // keep the same on-page scale
+    nf.setWidth(w);
+    nf.setHeight(w * img.height() / qMax(1, img.width()));
+    c.setCharFormat(nf);
+    m_edit->setTextCursor(c); // keep the picture selected
+    return true;
+}
+
+QSizeF WordDocument::imageDisplaySize() const
+{
+    QTextImageFormat f;
+    if (!findImage(nullptr, &f)) return QSizeF();
+    const QImage img = imageData(f);
+    return QSizeF(f.width() > 0 ? f.width() : img.width(), f.height() > 0 ? f.height() : img.height());
+}
+
+void WordDocument::setImageDisplaySize(qreal width, qreal height)
+{
+    QTextCursor c;
+    QTextImageFormat f;
+    if (m_edit->isReadOnly() || !findImage(&c, &f)) return;
+    f.setWidth(width);
+    f.setHeight(height);
+    c.setCharFormat(f);
+    m_edit->setTextCursor(c);
+}
+
+void WordDocument::setImageAlignment(Qt::Alignment alignment)
+{
+    QTextCursor c;
+    if (m_edit->isReadOnly() || !findImage(&c, nullptr)) return;
+    QTextBlockFormat bf;
+    bf.setAlignment(alignment);
+    c.mergeBlockFormat(bf);
+}
+
+QString WordDocument::imageAltText() const
+{
+    QTextImageFormat f;
+    if (!findImage(nullptr, &f)) return QString();
+    return f.stringProperty(QTextFormat::UserProperty + 41);
+}
+
+void WordDocument::setImageAltText(const QString &alt)
+{
+    QTextCursor c;
+    QTextImageFormat f;
+    if (m_edit->isReadOnly() || !findImage(&c, &f)) return;
+    f.setProperty(QTextFormat::UserProperty + 41, alt);
+    f.setToolTip(alt);
+    c.setCharFormat(f);
+    m_edit->setTextCursor(c);
+}
+
+void WordDocument::insertPicture(const QImage &img)
+{
+    if (m_edit->isReadOnly() || img.isNull()) return;
+    const QString name = QStringLiteral("myword-image-") + QUuid::createUuid().toString(QUuid::Id128);
+    m_edit->document()->addResource(QTextDocument::ImageResource, QUrl(name), img);
+    const qreal maxW = pageSetup().contentSizePx().width();
+    const qreal w = qMin<qreal>(img.width(), maxW);
+    QTextImageFormat f;
+    f.setName(name);
+    f.setWidth(w);
+    f.setHeight(w * img.height() / qMax(1, img.width()));
+    QTextCursor c = m_edit->textCursor();
+    c.insertImage(f);
+    c.movePosition(QTextCursor::PreviousCharacter, QTextCursor::KeepAnchor); // leave the new picture selected
+    m_edit->setTextCursor(c);
+}
+
+void WordDocument::printViaPdf()
+{
+    const QString path = QDir::temp().filePath(QStringLiteral("MyOpenSpace-print-") + QUuid::createUuid().toString(QUuid::Id128).left(8) + QStringLiteral(".pdf"));
+    QString err;
+    if (!PdfExport::write(m_edit->document(), pageSetup(), path, &err)) {
+        emit message(err.isEmpty() ? tr("The document could not be prepared for printing.") : err, Toast::Error);
+        return;
+    }
+    QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+    emit message(tr("Opened a print-ready PDF in your PDF viewer. Use its Print button."), Toast::Info);
+}
+
+// ------------------------------------------------------------------ comments
+
+QList<WordDocument::Comment> WordDocument::comments() const
+{
+    QList<Comment> out;
+    for (QTextBlock b = m_edit->document()->begin(); b.isValid(); b = b.next())
+        for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+            const QTextFragment fr = it.fragment();
+            const QTextCharFormat cf = fr.charFormat();
+            const QString text = cf.stringProperty(QTextFormat::UserProperty + 31);
+            if (text.isEmpty()) continue;
+            const QString author = cf.stringProperty(QTextFormat::UserProperty + 32);
+            if (!out.isEmpty() && out.last().text == text && out.last().author == author && out.last().position + out.last().length == fr.position()) {
+                out.last().length += fr.length(); // the same comment continues across a formatting change
+                out.last().snippet += fr.text();
+            } else {
+                out.append({ author, text, fr.text(), fr.position(), fr.length() });
+            }
+        }
+    return out;
+}
+
+bool WordDocument::addComment(const QString &author, const QString &text)
+{
+    if (m_edit->isReadOnly() || text.trimmed().isEmpty()) return false;
+    QTextCursor c = m_edit->textCursor();
+    if (!c.hasSelection()) c.select(QTextCursor::WordUnderCursor);
+    if (!c.hasSelection()) {
+        emit message(tr("Select the text the comment is about first."), Toast::Info);
+        return false;
+    }
+    QTextCharFormat cf;
+    cf.setBackground(QColor("#FFF1A8"));
+    cf.setProperty(QTextFormat::UserProperty + 31, text.trimmed());
+    cf.setProperty(QTextFormat::UserProperty + 32, author);
+    cf.setToolTip(author.isEmpty() ? text.trimmed() : author + QStringLiteral(": ") + text.trimmed());
+    c.mergeCharFormat(cf);
+    return true;
+}
+
+void WordDocument::deleteComment(int position)
+{
+    if (m_edit->isReadOnly()) return;
+    for (const Comment &cm : comments())
+        if (position >= cm.position && position <= cm.position + cm.length) {
+            QTextCursor c(m_edit->document());
+            c.setPosition(cm.position);
+            c.setPosition(cm.position + cm.length, QTextCursor::KeepAnchor);
+            QTextCharFormat none;
+            none.setBackground(QBrush(Qt::NoBrush));
+            none.setProperty(QTextFormat::UserProperty + 31, QString());
+            none.setProperty(QTextFormat::UserProperty + 32, QString());
+            none.setToolTip(QString());
+            c.mergeCharFormat(none);
+            return;
+        }
+}
+
+bool WordDocument::goToComment(int position)
+{
+    for (const Comment &cm : comments())
+        if (cm.position == position) {
+            QTextCursor c(m_edit->document());
+            c.setPosition(cm.position);
+            c.setPosition(cm.position + cm.length, QTextCursor::KeepAnchor);
+            m_edit->setTextCursor(c);
+            m_view->ensureCursorVisible();
+            m_edit->setFocus();
+            return true;
+        }
+    return false;
+}
+
+bool WordDocument::stepComment(bool forward)
+{
+    const QList<Comment> all = comments();
+    if (all.isEmpty()) return false;
+    const QTextCursor cur = m_edit->textCursor();
+    const int pos = forward ? cur.selectionEnd() : cur.selectionStart();
+    const Comment *target = nullptr;
+    if (forward) {
+        for (const Comment &c : all) if (c.position >= pos) { target = &c; break; }
+        if (!target) target = &all.first();
+    } else {
+        for (int i = int(all.size()) - 1; i >= 0; --i) if (all[i].position < pos) { target = &all[i]; break; }
+        if (!target) target = &all.last();
+    }
+    return goToComment(target->position);
+}
+
+// ------------------------------------------------------------------ text helpers
+
+void WordDocument::applyDropCap()
+{
+    if (m_edit->isReadOnly()) return;
+    QTextCursor c = m_edit->textCursor();
+    c.movePosition(QTextCursor::StartOfBlock);
+    if (c.atBlockEnd()) {
+        emit message(tr("Put the cursor in a paragraph with text first."), Toast::Info);
+        return;
+    }
+    c.movePosition(QTextCursor::NextCharacter, QTextCursor::KeepAnchor);
+    qreal base = c.charFormat().fontPointSize();
+    if (base <= 0) base = 11;
+    QTextCharFormat cf;
+    cf.setFontPointSize(base * 3);
+    cf.setFontWeight(QFont::Bold);
+    cf.setForeground(QColor("#2F4FD8"));
+    c.mergeCharFormat(cf);
+    emit message(tr("The first letter is now large. Text does not wrap around it yet."), Toast::Info);
+}
+
+void WordDocument::toggleTextOutline()
+{
+    if (m_edit->isReadOnly()) return;
+    const bool on = m_edit->currentCharFormat().textOutline().style() != Qt::NoPen;
+    QTextCharFormat cf;
+    cf.setTextOutline(on ? QPen(Qt::NoPen) : QPen(QColor("#2F4FD8"), 0.9));
+    m_edit->mergeCurrentCharFormat(cf);
+}
+
+void WordDocument::insertParagraphs(const QStringList &lines, bool hanging, const QString &heading)
+{
+    if (m_edit->isReadOnly() || lines.isEmpty()) return;
+    QTextCursor c = m_edit->textCursor();
+    c.beginEditBlock();
+    if (!c.atBlockStart()) c.insertBlock(QTextBlockFormat(), QTextCharFormat());
+    if (!heading.isEmpty()) {
+        QTextBlockFormat hb;
+        hb.setBottomMargin(8);
+        QTextCharFormat hc;
+        hc.setFontPointSize(16);
+        hc.setFontWeight(QFont::Bold);
+        c.setBlockFormat(hb);
+        c.setCharFormat(hc);
+        c.insertText(heading);
+        c.insertBlock(QTextBlockFormat(), QTextCharFormat());
+    }
+    for (int i = 0; i < lines.size(); ++i) {
+        QTextBlockFormat bf;
+        if (hanging) {
+            bf.setLeftMargin(36);
+            bf.setTextIndent(-36);
+        }
+        bf.setBottomMargin(6);
+        c.setBlockFormat(bf);
+        c.setCharFormat(QTextCharFormat());
+        c.insertText(lines[i]);
+        if (i + 1 < lines.size()) c.insertBlock(bf, QTextCharFormat());
+    }
+    c.insertBlock(QTextBlockFormat(), QTextCharFormat());
+    c.endEditBlock();
+    m_edit->setTextCursor(c);
+}
+
+void WordDocument::insertTableOfFigures(const QString &label)
+{
+    if (m_edit->isReadOnly()) return;
+    QTextDocument *doc = m_edit->document();
+    const QRegularExpression numbered(QStringLiteral("^%1 \\d+").arg(QRegularExpression::escape(label)));
+    auto pageOf = [this, doc](const QTextBlock &b) {
+        return 1 + int(doc->documentLayout()->blockBoundingRect(b).top() / qMax<qreal>(1.0, m_view->pageStep()));
+    };
+    QStringList texts;
+    for (QTextBlock b = doc->begin(); b.isValid(); b = b.next())
+        if (numbered.match(b.text()).hasMatch()) texts << b.text();
+    if (texts.isEmpty()) {
+        emit message(tr("There are no \"%1\" captions yet. Add some with References → Insert caption.").arg(label), Toast::Info);
+        return;
+    }
+    const qreal textWidth = doc->pageSize().width() - 2 * doc->documentMargin();
+    QTextCursor c = m_edit->textCursor();
+    c.beginEditBlock();
+    if (c.hasSelection()) c.removeSelectedText();
+    if (!c.atBlockStart()) c.insertBlock(QTextBlockFormat(), QTextCharFormat());
+    const int firstBlock = c.blockNumber();
+    QTextBlockFormat titleBf;
+    titleBf.setBottomMargin(8);
+    QTextCharFormat titleCf;
+    titleCf.setFontPointSize(16);
+    titleCf.setFontWeight(QFont::Bold);
+    c.setBlockFormat(titleBf);
+    c.setCharFormat(titleCf);
+    c.insertText(tr("Table of %1s").arg(label));
+    for (const QString &t : std::as_const(texts)) {
+        QTextBlockFormat bf;
+        bf.setBottomMargin(3);
+        QTextOption::Tab tab;
+        tab.position = textWidth;
+        tab.type = QTextOption::RightTab;
+        bf.setTabPositions({ tab });
+        c.insertBlock(bf, QTextCharFormat());
+        c.insertText(t + QStringLiteral("\t0"));
+    }
+    c.insertBlock(QTextBlockFormat(), QTextCharFormat());
+    c.endEditBlock();
+    m_edit->setTextCursor(c);
+
+    QList<int> pages; // now that the list takes room, read the real page numbers
+    for (QTextBlock b = doc->begin(); b.isValid(); b = b.next())
+        if (numbered.match(b.text()).hasMatch() && !b.text().contains(QLatin1Char('\t'))) pages << pageOf(b);
+    QTextCursor fix(doc);
+    fix.joinPreviousEditBlock();
+    QTextBlock b = doc->findBlockByNumber(firstBlock + 1);
+    for (int i = 0; i < texts.size() && b.isValid(); ++i, b = b.next()) {
+        const QString line = b.text();
+        const int tabAt = line.lastIndexOf(QLatin1Char('\t'));
+        if (tabAt < 0 || i >= pages.size()) continue;
+        QTextCursor n(b);
+        n.setPosition(b.position() + tabAt + 1);
+        n.setPosition(b.position() + line.size(), QTextCursor::KeepAnchor);
+        n.insertText(QString::number(pages[i]));
+    }
+    fix.endEditBlock();
+}
+
+void WordDocument::markIndexEntry(const QString &term)
+{
+    if (m_edit->isReadOnly() || term.trimmed().isEmpty()) return;
+    QTextCursor c = m_edit->textCursor();
+    if (!c.hasSelection()) c.select(QTextCursor::WordUnderCursor);
+    if (!c.hasSelection()) return;
+    QTextCharFormat cf;
+    cf.setAnchor(true);
+    cf.setAnchorNames({ QStringLiteral("index:") + term.trimmed() });
+    c.mergeCharFormat(cf);
+}
+
+void WordDocument::insertIndex()
+{
+    if (m_edit->isReadOnly()) return;
+    QTextDocument *doc = m_edit->document();
+    QMap<QString, QList<int>> entries;
+    for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
+        const int page = 1 + int(doc->documentLayout()->blockBoundingRect(b).top() / qMax<qreal>(1.0, m_view->pageStep()));
+        for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it)
+            for (const QString &n : it.fragment().charFormat().anchorNames())
+                if (n.startsWith(QLatin1String("index:"))) {
+                    QList<int> &pages = entries[n.mid(6)];
+                    if (!pages.contains(page)) pages << page;
+                }
+    }
+    if (entries.isEmpty()) {
+        emit message(tr("No index entries yet. Select a word and use References → Mark entry."), Toast::Info);
+        return;
+    }
+    const qreal textWidth = doc->pageSize().width() - 2 * doc->documentMargin();
+    QTextCursor c = m_edit->textCursor();
+    c.beginEditBlock();
+    if (!c.atBlockStart()) c.insertBlock(QTextBlockFormat(), QTextCharFormat());
+    QTextBlockFormat titleBf;
+    titleBf.setBottomMargin(8);
+    QTextCharFormat titleCf;
+    titleCf.setFontPointSize(16);
+    titleCf.setFontWeight(QFont::Bold);
+    c.setBlockFormat(titleBf);
+    c.setCharFormat(titleCf);
+    c.insertText(tr("Index"));
+    QStringList terms = entries.keys();
+    std::sort(terms.begin(), terms.end(), [](const QString &a, const QString &b) { return a.localeAwareCompare(b) < 0; });
+    for (const QString &term : std::as_const(terms)) {
+        QList<int> pages = entries.value(term);
+        std::sort(pages.begin(), pages.end());
+        QStringList numbers;
+        for (int p : std::as_const(pages)) numbers << QString::number(p);
+        QTextBlockFormat bf;
+        bf.setBottomMargin(2);
+        QTextOption::Tab tab;
+        tab.position = textWidth;
+        tab.type = QTextOption::RightTab;
+        bf.setTabPositions({ tab });
+        c.insertBlock(bf, QTextCharFormat());
+        c.insertText(term + QLatin1Char('\t') + numbers.join(QStringLiteral(", ")));
+    }
+    c.insertBlock(QTextBlockFormat(), QTextCharFormat());
+    c.endEditBlock();
+    m_edit->setTextCursor(c);
+}
+
+QStringList WordDocument::accessibilityIssues() const
+{
+    QStringList issues;
+    QTextDocument *doc = m_edit->document();
+    int missingAlt = 0, images = 0, headings = 0, emptyHeadings = 0;
+    for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
+        const int level = b.blockFormat().headingLevel();
+        if (level > 0) {
+            ++headings;
+            if (b.text().trimmed().isEmpty()) ++emptyHeadings;
+        }
+        for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
+            const QTextCharFormat cf = it.fragment().charFormat();
+            if (!cf.isImageFormat()) continue;
+            ++images;
+            if (cf.stringProperty(QTextFormat::UserProperty + 41).trimmed().isEmpty()) ++missingAlt;
+        }
+    }
+    if (missingAlt > 0) issues << tr("%n picture(s) have no alt text. Select a picture and use Picture → Alt text.", "", missingAlt);
+    if (emptyHeadings > 0) issues << tr("%n heading(s) are empty.", "", emptyHeadings);
+    if (headings == 0 && stats().words > 300) issues << tr("The document is long but has no headings. Headings help people move around.");
+    if (images == 0 && missingAlt == 0 && headings > 0 && emptyHeadings == 0) return QStringList();
+    return issues;
 }

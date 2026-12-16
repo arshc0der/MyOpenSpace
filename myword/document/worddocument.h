@@ -116,6 +116,33 @@ public:
     void applySpacingPreset(int preset);        // 0 default, 1 compact, 2 relaxed, 3 open
     void selectAllText();
     void markAsFinal();
+    // --- pictures: the tools work on the picture that is selected (or right next to the cursor)
+    enum ImageScale { ScalePixels, KeepDisplaySize };
+    bool findImage(QTextCursor *where, QTextImageFormat *fmt) const;
+    QImage imageData(const QTextImageFormat &fmt) const;
+    bool replaceImage(const QImage &img, ImageScale mode);
+    QSizeF imageDisplaySize() const;
+    void setImageDisplaySize(qreal width, qreal height);
+    void setImageAlignment(Qt::Alignment alignment);
+    QString imageAltText() const;
+    void setImageAltText(const QString &alt);
+    void insertPicture(const QImage &img);      // a picture made by the app: shapes, icons, charts, screenshots ...
+    void printViaPdf();
+    // --- comments: a highlighted passage that carries a note (shown as a tooltip)
+    struct Comment { QString author, text, snippet; int position = 0, length = 0; };
+    QList<Comment> comments() const;
+    bool addComment(const QString &author, const QString &text);
+    void deleteComment(int position);
+    bool goToComment(int position);
+    bool stepComment(bool forward);
+    // --- text and paragraph helpers
+    void applyDropCap();                         // makes the first letter of the paragraph large
+    void toggleTextOutline();
+    void insertParagraphs(const QStringList &lines, bool hanging, const QString &heading = QString());
+    void insertTableOfFigures(const QString &label);
+    void markIndexEntry(const QString &term);
+    void insertIndex();
+    QStringList accessibilityIssues() const;                         // prepares a print-ready PDF and opens it in the system PDF viewer
     void insertHorizontalRule();
     void pastePlainText();
     void formatPainter();

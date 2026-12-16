@@ -5,6 +5,8 @@
 #include <QGraphicsScene>
 #include <QPainter>
 #include <QScrollBar>
+#include <QTextBlock>
+#include <QTextLayout>
 #include <QTextDocument>
 #include <QTextEdit>
 #include <QWheelEvent>
@@ -52,6 +54,7 @@ PageView::PageView(QWidget *parent) : QGraphicsView(parent)
 
     m_edit = new PageEdit;
     m_edit->document()->setDocumentMargin(0); // page margins come only from the page setup
+    connect(m_edit->document(), &QTextDocument::contentsChanged, this, [this] { if (m_ps.lineNumbers) viewport()->update(); });
     m_edit->setFrameStyle(QFrame::NoFrame);
     m_edit->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_edit->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -186,6 +189,11 @@ void PageView::drawBackground(QPainter *p, const QRectF &rect)
             p->drawText(QRectF(-page.width(), -300, page.width() * 2, 600), Qt::AlignCenter, m_ps.watermarkText);
             p->restore();
         }
+        if (m_grid) { // gridlines to line objects up
+            p->setPen(QPen(QColor(0, 0, 0, 28), 0));
+            for (qreal gx = 24; gx < sheet.width(); gx += 24) p->drawLine(QPointF(sheet.left() + gx, sheet.top()), QPointF(sheet.left() + gx, sheet.bottom()));
+            for (qreal gy = 24; gy < sheet.height(); gy += 24) p->drawLine(QPointF(sheet.left(), sheet.top() + gy), QPointF(sheet.right(), sheet.top() + gy));
+        }
         if (m_ps.pageBorder) {
             const QMarginsF bm = m_ps.marginsPx();
             p->setPen(QPen(m_ps.pageBorderColor, m_ps.pageBorderWidth));
@@ -193,6 +201,23 @@ void PageView::drawBackground(QPainter *p, const QRectF &rect)
             p->drawRect(sheet.adjusted(bm.left() * 0.5, bm.top() * 0.5, -bm.right() * 0.5, -bm.bottom() * 0.5));
         }
 
+        if (k == 0 && m_ps.lineNumbers) { // one number per line of text, counted through the whole document
+            const QMarginsF lm = m_ps.marginsPx();
+            QTextDocument *doc = m_edit->document();
+            p->setPen(QColor(120, 120, 120));
+            p->setFont(QFont(QStringLiteral("Arial"), 8));
+            int number = 1;
+            for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
+                QTextLayout *lay = b.layout();
+                if (!lay) continue;
+                const QPointF origin = doc->documentLayout()->blockBoundingRect(b).topLeft() + m_proxy->pos();
+                for (int li = 0; li < lay->lineCount(); ++li, ++number) {
+                    const QRectF lr = lay->lineAt(li).rect().translated(origin);
+                    if (lr.bottom() < rect.top() || lr.top() > rect.bottom()) continue;
+                    p->drawText(QRectF(lm.left() - 52, lr.top(), 44, lr.height()), Qt::AlignRight | Qt::AlignVCenter, QString::number(number));
+                }
+            }
+        }
         if (!m_ps.headerText.isEmpty() || !m_ps.footerText.isEmpty()) { // header and footer text in the page margins
             const QMarginsF mg = m_ps.marginsPx();
             const qreal textW = page.width() - mg.left() - mg.right();
@@ -231,4 +256,10 @@ void PageView::fitPages(int across, bool wholePage)
     qreal z = availW / (page.width() * across + 24.0 * (across - 1));
     if (wholePage) z = qMin(z, availH / page.height());
     setZoom(qBound<qreal>(0.2, z, 4.0));
+}
+
+void PageView::setGridlines(bool on)
+{
+    m_grid = on;
+    viewport()->update();
 }

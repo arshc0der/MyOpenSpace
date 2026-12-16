@@ -1,7 +1,10 @@
 #pragma once
+#include <QHash>
 #include <QKeySequence>
+#include <functional>
 #include <initializer_list>
 
+#include "myword/editor/pictureui.h"
 #include "ui/workspace/workspace.h"
 
 class ColorMenu;
@@ -40,6 +43,40 @@ private:
 
     // ---- feature tabs and "under development" buttons (wordfeatures.cpp)
     struct SoonItem { const char *title; const char *icon; const char *details; };
+    void registerFeatures();   // connects ribbon buttons to the features that already work (wordtools.cpp)
+    QHash<QString, std::function<void()>> m_featureHandlers;
+    QStringList m_mergeHeaders;
+    QList<QStringList> m_mergeRows;
+    void commentDialog();
+    void commentsPaneDialog();
+    void quickPartsDialog();
+    void shapesDialog();
+    void iconsDialog();
+    void wordArtDialog();
+    void chartDialog();
+    void takeScreenshot(bool clip);
+    void sourcesDialog();
+    void citationDialog();
+    void bibliographyAction();
+    void figuresDialog();
+    void indexMarkDialog();
+    void editorCheckDialog();
+    void accessibilityDialog();
+    void compareDialog();
+    void mergeLoadCsv();
+    void mergeTypeList();
+    void mergeInsertField();
+    void mergeAddressBlock();
+    void mergeGreeting();
+    void mergePreview();
+    void mergeCheck();
+    void mergeFinish(bool print);
+    void buildPicture();
+    void runPictureTool(const QString &title, const QString &icon, const QList<PictureUi::SliderSpec> &sliders, const PictureUi::Op &op,
+                        bool keepDisplaySize = false, QColor *color = nullptr);
+    void noPictureDialog();
+    void resizePictureDialog();
+    void altTextDialog();
     void buildDesign();
     void buildReferences();
     void buildMailings();

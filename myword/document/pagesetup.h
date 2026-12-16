@@ -18,6 +18,7 @@ struct PageSetup {
     QColor pageBorderColor = QColor(64, 64, 64);
     double pageBorderWidth = 2.0;
     QColor pageColor = QColor(Qt::white);
+    bool lineNumbers = false;             // numbers in the left margin, one per line (screen only)
     QString headerText, footerText;       // shown on every page; {page} and {pages} are replaced by numbers
 
     static double mmToPx(double mm) { return mm * 96.0 / 25.4; }

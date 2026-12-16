@@ -1,6 +1,11 @@
 #include "docxio.h"
 
 #include <QBuffer>
+#include <QImage>
+#include <QPixmap>
+#include <QUrl>
+#include <QUuid>
+#include <functional>
 #include <QHash>
 #include <QTextBlock>
 #include <QTextCursor>
@@ -62,6 +67,50 @@ QString runXml(const QTextCharFormat &f, QString text)
     return QStringLiteral("<w:r>") + (rpr.isEmpty() ? QString() : QStringLiteral("<w:rPr>") + rpr + QStringLiteral("</w:rPr>")) + body + QStringLiteral("</w:r>");
 }
 
+// ---- pictures: collected while the body is written, then stored as word/media/imageN.png
+struct MediaSink {
+    const QTextDocument *doc = nullptr;
+    QList<QPair<QString, QByteArray>> files;
+    QString rels;
+    int next = 1;
+};
+MediaSink *g_media = nullptr;
+
+QImage docImage(const QTextDocument *doc, const QString &name)
+{
+    const QVariant v = doc->resource(QTextDocument::ImageResource, QUrl(name));
+    QImage img = v.value<QImage>();
+    if (img.isNull()) img = v.value<QPixmap>().toImage();
+    if (img.isNull()) img = QImage(name);
+    return img;
+}
+
+QString imageRunXml(const QTextImageFormat &f)
+{
+    if (!g_media || !g_media->doc) return QString();
+    const QImage img = docImage(g_media->doc, f.name());
+    if (img.isNull()) return QString();
+    QByteArray png;
+    QBuffer buf(&png);
+    buf.open(QIODevice::WriteOnly);
+    img.save(&buf, "PNG");
+    const int n = g_media->next++;
+    g_media->files.append({ QStringLiteral("word/media/image%1.png").arg(n), png });
+    g_media->rels += QStringLiteral("<Relationship Id=\"rIdImg%1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/image\" Target=\"media/image%1.png\"/>").arg(n);
+    const double w = f.width() > 0 ? f.width() : img.width();
+    const double h = f.height() > 0 ? f.height() : img.height();
+    const qint64 cx = qRound64(w * 9525), cy = qRound64(h * 9525); // 96 dpi pixels to EMU
+    const QString alt = esc(f.stringProperty(QTextFormat::UserProperty + 41));
+    return QStringLiteral("<w:r><w:drawing><wp:inline xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">"
+                          "<wp:extent cx=\"%1\" cy=\"%2\"/><wp:docPr id=\"%3\" name=\"Picture %3\" descr=\"%4\"/>"
+                          "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">"
+                          "<pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:nvPicPr><pic:cNvPr id=\"%3\" name=\"image%3.png\"/><pic:cNvPicPr/></pic:nvPicPr>"
+                          "<pic:blipFill><a:blip r:embed=\"rIdImg%3\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>"
+                          "<pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"%1\" cy=\"%2\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr>"
+                          "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>")
+        .arg(cx).arg(cy).arg(n).arg(alt);
+}
+
 QString paraXml(const QTextBlock &b)
 {
     const QTextBlockFormat bf = b.blockFormat();
@@ -98,7 +147,9 @@ QString paraXml(const QTextBlock &b)
     QString runs;
     for (QTextBlock::iterator it = b.begin(); !it.atEnd(); ++it) {
         const QTextFragment fr = it.fragment();
-        if (fr.isValid()) runs += runXml(fr.charFormat(), fr.text());
+        if (!fr.isValid()) continue;
+        if (fr.charFormat().isImageFormat()) runs += imageRunXml(fr.charFormat().toImageFormat());
+        else runs += runXml(fr.charFormat(), fr.text());
     }
     return QStringLiteral("<w:p>") + (ppr.isEmpty() ? QString() : QStringLiteral("<w:pPr>") + ppr + QStringLiteral("</w:pPr>")) + runs + QStringLiteral("</w:p>");
 }
@@ -255,6 +306,43 @@ private:
         }
     }
 
+    // A picture: remember which relationship holds the image data; it is loaded when the document is built.
+    void parseDrawing(QXmlStreamReader &x, ParaData &p)
+    {
+        QString embed, alt;
+        double cx = 0, cy = 0;
+        int depth = 1;
+        while (!x.atEnd() && depth > 0) {
+            x.readNext();
+            if (x.isStartElement()) {
+                ++depth;
+                const QStringView n = x.name();
+                if (n == QLatin1String("extent")) {
+                    cx = x.attributes().value(QStringLiteral("cx")).toDouble();
+                    cy = x.attributes().value(QStringLiteral("cy")).toDouble();
+                } else if (n == QLatin1String("docPr")) {
+                    alt = x.attributes().value(QStringLiteral("descr")).toString();
+                } else if (n == QLatin1String("blip") && embed.isEmpty()) {
+                    embed = x.attributes().value(kRel, QStringLiteral("embed")).toString();
+                }
+            } else if (x.isEndElement()) {
+                --depth;
+            }
+        }
+        if (embed.isEmpty()) return;
+        QTextImageFormat imf;
+        imf.setName(QStringLiteral("rel:") + embed);
+        if (cx > 0 && cy > 0) {
+            imf.setWidth(cx / 9525.0);
+            imf.setHeight(cy / 9525.0);
+        }
+        if (!alt.isEmpty()) {
+            imf.setProperty(QTextFormat::UserProperty + 41, alt);
+            imf.setToolTip(alt);
+        }
+        p.runs.push_back({ QString(QChar::ObjectReplacementCharacter), imf, false });
+    }
+
     void parseRun(QXmlStreamReader &x, ParaData &p, const QString &href)
     {
         QTextCharFormat fmt;
@@ -266,6 +354,7 @@ private:
             else if (n == QLatin1String("t")) text += x.readElementText();
             else if (n == QLatin1String("tab")) { text += QLatin1Char('\t'); x.skipCurrentElement(); }
             else if (n == QLatin1String("br")) { if (wval(x, "type") == QLatin1String("page")) pb = true; else text += QChar::LineSeparator; x.skipCurrentElement(); }
+            else if (n == QLatin1String("drawing")) parseDrawing(x, p);
             else x.skipCurrentElement();
         }
         if (!href.isEmpty()) { fmt.setAnchor(true); fmt.setAnchorHref(href); fmt.setForeground(QColor("#0563C1")); fmt.setFontUnderline(true); }
@@ -361,6 +450,8 @@ private:
 
 qreal headingSize(int level) { return level == 1 ? 20 : level == 2 ? 16 : level == 3 ? 13 : 12; }
 
+std::function<QString(const QString &)> g_imageResolver; // turns "rel:rIdN" into the name of a document image resource
+
 struct ListState { QTextList *lists[9] = { nullptr }; int kinds[9] = { 0 }; };
 
 void emitParagraph(QTextCursor &c, const ParaData &p, bool reuseBlock, ListState &ls, bool &pendingBreak)
@@ -385,6 +476,15 @@ void emitParagraph(QTextCursor &c, const ParaData &p, bool reuseBlock, ListState
     }
     for (const RunData &r : p.runs) {
         if (r.pageBreak) { pendingBreak = true; continue; }
+        if (r.fmt.isImageFormat()) {
+            QTextImageFormat imf = r.fmt.toImageFormat();
+            const QString resource = g_imageResolver ? g_imageResolver(imf.name()) : QString();
+            if (!resource.isEmpty()) {
+                imf.setName(resource);
+                c.insertImage(imf);
+            }
+            continue;
+        }
         QTextCharFormat f = r.fmt;
         if (p.heading > 0) {
             if (!f.hasProperty(QTextFormat::FontPointSize)) f.setFontPointSize(headingSize(p.heading));
@@ -549,8 +649,12 @@ namespace DocxIO {
 
 QByteArray write(const QTextDocument *doc, const PageSetup &ps)
 {
+    MediaSink sink;
+    sink.doc = doc;
+    g_media = &sink;
     QString body;
     writeFrame(doc->rootFrame(), body);
+    g_media = nullptr;
     const double pw = mmToTw(ps.landscape ? ps.heightMm : ps.widthMm), ph = mmToTw(ps.landscape ? ps.widthMm : ps.heightMm);
     QString sect = QStringLiteral("<w:sectPr><w:pgSz w:w=\"%1\" w:h=\"%2\"%3/><w:pgMar w:top=\"%4\" w:right=\"%5\" w:bottom=\"%6\" w:left=\"%7\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr>")
                              .arg(qRound(pw)).arg(qRound(ph)).arg(ps.landscape ? QStringLiteral(" w:orient=\"landscape\"") : QString())
@@ -569,6 +673,8 @@ QByteArray write(const QTextDocument *doc, const PageSetup &ps)
         extraTypes += QStringLiteral("<Override PartName=\"/word/footer1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml\"/>");
     }
     sect.replace(QLatin1String("<w:sectPr>"), QStringLiteral("<w:sectPr>") + sectRefs);
+    extraRels += sink.rels;
+    if (!sink.files.isEmpty()) extraTypes += QStringLiteral("<Default Extension=\"png\" ContentType=\"image/png\"/>");
     const QString document = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document xmlns:w=\"%1\" xmlns:r=\"%2\"><w:body>%3%4</w:body></w:document>")
                                  .arg(kW, kRel, body, sect);
     QString contentTypes = QStringLiteral("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/><Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/><Override PartName=\"/word/numbering.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml\"/></Types>");
@@ -590,6 +696,7 @@ QByteArray write(const QTextDocument *doc, const PageSetup &ps)
         zip.addFile(QStringLiteral("word/styles.xml"), stylesXml().toUtf8());
         zip.addFile(QStringLiteral("word/numbering.xml"), numberingXml().toUtf8());
         zip.addFile(QStringLiteral("word/_rels/document.xml.rels"), docRels.toUtf8());
+        for (const auto &mf : std::as_const(sink.files)) zip.addFile(mf.first, mf.second);
         if (hasHeader) zip.addFile(QStringLiteral("word/header1.xml"), hfPart(QStringLiteral("hdr"), ps.headerText).toUtf8());
         if (hasFooter) zip.addFile(QStringLiteral("word/footer1.xml"), hfPart(QStringLiteral("ftr"), ps.footerText).toUtf8());
         zip.close();
@@ -628,7 +735,18 @@ bool read(const QByteArray &data, QTextDocument *doc, PageSetup *ps, QString *er
         if (x.isStartElement() && x.name() == QLatin1String("body")) { parser.parseBody(x); break; }
     }
     if (x.hasError() && parser.items.empty()) { if (error) *error = QObject::tr("The document XML is malformed: %1").arg(x.errorString()); return false; }
+    g_imageResolver = [&](const QString &relName) -> QString {
+        QString target = parser.links.value(relName.mid(4));
+        if (target.isEmpty()) return QString();
+        target = target.startsWith(QLatin1Char('/')) ? target.mid(1) : QStringLiteral("word/") + target;
+        QImage img;
+        if (!img.loadFromData(zip.fileData(target))) return QString();
+        const QString name = QStringLiteral("myword-image-") + QUuid::createUuid().toString(QUuid::Id128);
+        doc->addResource(QTextDocument::ImageResource, QUrl(name), img);
+        return name;
+    };
     build(doc, parser.items);
+    g_imageResolver = nullptr;
     if (ps && parser.havePage) *ps = parser.page;
     if (ps) {
         ps->headerText = readHeaderFooter(zip.fileData(QStringLiteral("word/header1.xml")));

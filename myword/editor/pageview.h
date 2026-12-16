@@ -20,6 +20,8 @@ public:
     qreal zoom() const { return m_zoom; }
     void setZoom(qreal z);
     void fitWidth();
+    void setGridlines(bool on);
+    bool gridlines() const { return m_grid; }
     void fitPages(int across, bool wholePage); // zoom so that `across` pages fit side by side (optionally the whole height too)
     int pageCount() const;
     qreal pageStep() const { return m_pageStep; } // distance between the tops of two pages
@@ -46,6 +48,7 @@ private:
     QRectF m_sheet;
     qreal m_pageStep = 1000; // distance between the tops of two consecutive pages
     int m_pages = 1;
+    bool m_grid = false;
     bool m_inLayout = false;
     bool m_typewriter = false; // keep the caret line vertically centred while typing
 };

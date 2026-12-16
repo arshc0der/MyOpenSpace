@@ -3,6 +3,10 @@
 // "under development" dialog, so the ribbon already shows where they will live.
 #include "wordworkspace.h"
 
+#include <QTextCursor>
+#include <QTextDocumentFragment>
+#include <QTextEdit>
+
 #include <QCheckBox>
 #include <QColorDialog>
 #include <QComboBox>
@@ -20,7 +24,6 @@
 #include <QSpinBox>
 #include <QTextCursor>
 #include <QUrl>
-#include <QTextEdit>
 
 #include "myword/document/worddocument.h"
 #include "myword/editor/pageview.h"
@@ -61,8 +64,12 @@ QAction *WordWorkspace::soon(const QString &title, const QString &icon, const QS
     QAction *a = makeAction(title, icon, shortcut);
     QString plain = title;
     plain.replace(QLatin1Char('\n'), QLatin1Char(' '));
-    a->setToolTip(tr("%1 (under development)").arg(plain));
-    connect(a, &QAction::triggered, this, [this, title, details] { FeatureDialog::underDevelopment(window(), title, details); });
+    a->setToolTip(m_featureHandlers.contains(plain) ? plain : tr("%1 (under development)").arg(plain));
+    connect(a, &QAction::triggered, this, [this, plain, title, details] {
+        const auto handler = m_featureHandlers.value(plain); // features that work now are registered by name in registerFeatures()
+        if (handler) handler();
+        else FeatureDialog::underDevelopment(window(), title, details);
+    });
     return a;
 }
 
@@ -228,20 +235,8 @@ void WordWorkspace::extendInsert(RibbonPage *page)
                                   { "Table styles", "palette", "Ready-made table designs." },
                                   { "Table borders", "borders", "Choose which borders a table has." },
                                   { "Formula", "function", "Calculate values inside a table." } });
-    auto *pictureTools = soonMenu({ { "Crop", "crop", "Cut away the edges of a picture." },
-                                    { "Remove background", "wand", "Take the background out of a picture." },
-                                    { "Corrections", "sun", "Brightness and contrast." },
-                                    { "Color", "palette", "Recolour a picture." },
-                                    { "Artistic effects", "wand", "Sketch, paint and other effects." },
-                                    { "Picture styles", "frame", "Frames, shadows and shapes." },
-                                    { "Picture border", "frame", "Add a border around a picture." },
-                                    { "Picture effects", "shadow", "Shadow, glow and reflection." },
-                                    { "Transparency", "droplet", "Make part of a picture see-through." },
-                                    { "Compress pictures", "compress", "Make the file smaller." },
-                                    { "Alt text", "accessibility", "Describe a picture for screen readers." } });
     RibbonGroup *tools = page->addGroup(tr("More tools"));
     tools->addLarge(makeAction(tr("Table\nextras"), QStringLiteral("table")), tableTools);
-    tools->addLarge(makeAction(tr("Picture\ntools"), QStringLiteral("image")), pictureTools);
 }
 
 // ============================================================== Design

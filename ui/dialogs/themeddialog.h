@@ -1,11 +1,11 @@
 #pragma once
 #include <QDialog>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QVBoxLayout>
 #include <functional>
 
-class QFormLayout;
-class QHBoxLayout;
 class QPushButton;
-class QVBoxLayout;
 
 // A dialog with the MyOpenSpace look: a round icon badge, a title and subtitle, a content area and a row of buttons.
 // Used by the features that need a small window of their own.

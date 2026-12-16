@@ -35,9 +35,11 @@
 WordWorkspace::WordWorkspace(QWidget *parent) : Workspace(ApplicationManager::AppId::Word, parent)
 {
     m_goal = QSettings().value(QStringLiteral("word/goal"), 0).toInt();
+    registerFeatures();
     buildFile();
     buildHome();
     buildInsert();
+    buildPicture();
     buildDesign();
     buildLayout();
     buildReferences();
