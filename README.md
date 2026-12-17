@@ -23,8 +23,8 @@ Built with C++17 and Qt 6 Widgets. No Electron. No web views. No telemetry.
 [![Downloads](https://img.shields.io/github/downloads/arshc0der/MyOpenSpace/total?style=flat-square&color=0ea5e9)](https://github.com/arshc0der/MyOpenSpace/releases)
 [![Last commit](https://img.shields.io/github/last-commit/arshc0der/MyOpenSpace?style=flat-square)](https://github.com/arshc0der/MyOpenSpace/commits/main)
 
-<a href="https://get.microsoft.com/installer/download/9pbq5cklx0xs?referrer=appbadge" target="_self">
-  <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get MyOpenSpace from Microsoft Store" />
+<a href="https://apps.microsoft.com/detail/9n3m9k3b8b0b?referrer=appbadge&mode=full" target="_blank"  rel="noopener noreferrer">
+	<img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200"/>
 </a>
 
 <sub>Stable download: always the latest store version, with automatic updates.</sub>
