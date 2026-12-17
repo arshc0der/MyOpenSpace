@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="preview/logo.png" alt="MyOpenSpace logo" width="128" height="128">
+<img src="https://raw.githubusercontent.com/arshc0der/MyOpenSpace/refs/heads/main/store-assets/store-art/app-tile-300x300.png" alt="MyOpenSpace logo" width="140" height="140">
 
 # MyOpenSpace
 
@@ -17,6 +17,18 @@ Built with C++17 and Qt 6 Widgets. No Electron. No web views. No telemetry.
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![Code of Conduct](https://img.shields.io/badge/code%20of%20conduct-Contributor%20Covenant-ff69b4.svg)](CODE_OF_CONDUCT.md)
 
+[![Stars](https://img.shields.io/github/stars/arshc0der/MyOpenSpace?style=flat-square&color=eab308)](https://github.com/arshc0der/MyOpenSpace/stargazers)
+[![Forks](https://img.shields.io/github/forks/arshc0der/MyOpenSpace?style=flat-square)](https://github.com/arshc0der/MyOpenSpace/network/members)
+[![Issues](https://img.shields.io/github/issues/arshc0der/MyOpenSpace?style=flat-square)](https://github.com/arshc0der/MyOpenSpace/issues)
+[![Downloads](https://img.shields.io/github/downloads/arshc0der/MyOpenSpace/total?style=flat-square&color=0ea5e9)](https://github.com/arshc0der/MyOpenSpace/releases)
+[![Last commit](https://img.shields.io/github/last-commit/arshc0der/MyOpenSpace?style=flat-square)](https://github.com/arshc0der/MyOpenSpace/commits/main)
+
+<a href="https://get.microsoft.com/installer/download/9pbq5cklx0xs?referrer=appbadge" target="_self">
+  <img src="https://get.microsoft.com/images/en-us%20dark.svg" width="200" alt="Get MyOpenSpace from Microsoft Store" />
+</a>
+
+<sub>Stable download: always the latest store version, with automatic updates.</sub>
+
 [**Download**](https://github.com/arshc0der/MyOpenSpace/releases/latest) ·
 [Documentation](docs/README.md) ·
 [Build from source](docs/BUILDING.md) ·
@@ -27,7 +39,7 @@ Built with C++17 and Qt 6 Widgets. No Electron. No web views. No telemetry.
 </div>
 
 <p align="center">
-  <img src="preview/launcher.png" alt="MyOpenSpace launcher" width="860">
+  <img src="https://raw.githubusercontent.com/arshc0der/MyOpenSpace/refs/heads/main/store-assets/screenshots/01-home.png" alt="MyOpenSpace launcher" width="900">
 </p>
 
 ---
@@ -35,6 +47,7 @@ Built with C++17 and Qt 6 Widgets. No Electron. No web views. No telemetry.
 ## Table of contents
 
 - [Why MyOpenSpace](#why-myopenspace)
+- [What is new in 0.8.0](#what-is-new-in-080)
 - [The three apps](#the-three-apps)
 - [Screenshots](#screenshots)
 - [Install](#install)
@@ -49,6 +62,7 @@ Built with C++17 and Qt 6 Widgets. No Electron. No web views. No telemetry.
 - [Community and support](#community-and-support)
 - [Security](#security)
 - [Citing MyOpenSpace](#citing-myopenspace)
+- [Star history](#star-history)
 - [Author](#author)
 - [License](#license)
 
@@ -60,6 +74,16 @@ Built with C++17 and Qt 6 Widgets. No Electron. No web views. No telemetry.
 - **Small and readable.** About 12,000 lines of code, organised as shared services plus one module per app, with documentation for every layer. A new contributor can find their way around in an afternoon.
 - **Yours to change.** MIT licensed. Fork it, learn from it, ship it.
 
+## What is new in 0.8.0
+
+- **Office-style look** across all three apps: light title bar, rounded ribbon card, quick-access Save, Undo and Redo, and a Saved / Edited state in the title bar.
+- **Editing / Viewing** switch and **Share** menu (copy path, show in folder, email, save a copy).
+- **MyWord:** searchable font picker, styles gallery, table of contents, headers and footers, endnotes, columns, picture tools, citations and bibliography, navigation pane.
+- **MyExcel:** conditional formatting, cell styles, merge and centre, wrap text, format as table.
+- **MyPowerPoint:** font picker, shape shadow, replace across slides, in-place text editing.
+
+The complete list is in [CHANGELOG.md](CHANGELOG.md).
+
 ## The three apps
 
 | App | Colour | Purpose | Native formats |
@@ -70,20 +94,51 @@ Built with C++17 and Qt 6 Widgets. No Electron. No web views. No telemetry.
 
 ## Screenshots
 
-<table>
-  <tr>
-    <td align="center"><img src="preview/myword.png" alt="MyWord" width="420"><br><sub><b>MyWord</b> – ribbon, ruler, page view</sub></td>
-    <td align="center"><img src="preview/myexcel.png" alt="MyExcel" width="420"><br><sub><b>MyExcel</b> – formulas and charts</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="preview/mypowerpoint.png" alt="MyPowerPoint" width="420"><br><sub><b>MyPowerPoint</b> – slides and animations</sub></td>
-    <td align="center"><img src="preview/dark.png" alt="Dark theme" width="420"><br><sub><b>Dark theme</b> – one switch, every app</sub></td>
-  </tr>
-</table>
+<div align="center">
+
+**Launcher**
+
+<img src="https://raw.githubusercontent.com/arshc0der/MyOpenSpace/refs/heads/main/store-assets/screenshots/01-home.png" alt="MyOpenSpace launcher" width="92%">
+
+<br><br>
+
+**MyWord** - ribbon, ruler and page view
+
+<img src="https://raw.githubusercontent.com/arshc0der/MyOpenSpace/refs/heads/main/store-assets/screenshots/02-myword.png" alt="MyWord" width="92%">
+
+<br><br>
+
+**MyExcel** - formulas and charts
+
+<img src="https://raw.githubusercontent.com/arshc0der/MyOpenSpace/refs/heads/main/store-assets/screenshots/03-myexcel.png" alt="MyExcel" width="92%">
+
+<br><br>
+
+**MyPowerPoint** - slides and animations
+
+<img src="https://raw.githubusercontent.com/arshc0der/MyOpenSpace/refs/heads/main/store-assets/screenshots/04-mypowerpoint.png" alt="MyPowerPoint" width="92%">
+
+<br><br>
+
+**Dark theme** - one switch, every app
+
+<img src="https://raw.githubusercontent.com/arshc0der/MyOpenSpace/refs/heads/main/store-assets/screenshots/05-dark-theme.png" alt="Dark theme" width="92%">
+
+<br><br>
+
+**Open source** - MIT licensed, built in the open
+
+<img src="https://raw.githubusercontent.com/arshc0der/MyOpenSpace/refs/heads/main/store-assets/screenshots/06-open-source.png" alt="Open source" width="92%">
+
+</div>
 
 ## Install
 
 ### Windows
+
+**Recommended:** install from the [Microsoft Store](https://get.microsoft.com/installer/download/9pbq5cklx0xs?referrer=appbadge) for a stable build with automatic updates.
+
+**Or download directly:**
 
 1. Open the [latest release](https://github.com/arshc0der/MyOpenSpace/releases/latest).
 2. Download **`MYOPENSPACE_WIN_<version>.exe`** and run it.
@@ -124,6 +179,19 @@ Step-by-step guides for Windows, Linux and Qt Creator, plus common errors, are i
 4. **Themes.** `Ctrl+Shift+D` toggles light and dark; *Settings* offers *Follow system*.
 5. **Help.** `F1` opens *About*. All shortcuts are listed in [docs/SHORTCUTS.md](docs/SHORTCUTS.md).
 
+
+### Quick shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+N` / `Ctrl+O` / `Ctrl+S` | New / open / save |
+| `Ctrl+W` | Close tab |
+| `Ctrl+Shift+D` | Toggle light and dark theme |
+| `Alt+Q` | "Tell me what you want to do" command search |
+| `F11` (MyWord) | Focus mode |
+| `F5` (MyPowerPoint) | Start slide show |
+| `F1` | About |
+
 ## Features
 
 <details>
@@ -163,15 +231,15 @@ Slide thumbnails (drag to reorder) · canvas with select, move, resize handles a
 
 | Format | Open | Save | Notes |
 |---|:---:|:---:|---|
-| DOCX | ✅ | ✅ | MyWord; images, headers and footers are not supported yet |
-| HTML / HTM | ✅ | ✅ | MyWord |
-| Markdown, TXT | ✅ | ✅ | MyWord |
-| ODT | – | ✅ | export only |
-| XLSX | ✅ | ✅ | values, formulas, fonts, fills, number formats; charts are not saved yet |
-| CSV | ✅ | ✅ | MyExcel |
-| PPTX | ✅ | ✅ | unsupported elements are skipped on import |
-| PDF | – | ✅ | export from all three apps |
-| PNG | – | ✅ | slide and chart export |
+| DOCX | Yes | Yes | MyWord; pictures, headers and footers are saved |
+| HTML / HTM | Yes | Yes | MyWord |
+| Markdown, TXT | Yes | Yes | MyWord |
+| ODT | - | Yes | export only |
+| XLSX | Yes | Yes | values, formulas, fonts, fills, number formats; charts are not saved yet |
+| CSV | Yes | Yes | MyExcel |
+| PPTX | Yes | Yes | unsupported elements are skipped on import |
+| PDF | - | Yes | export from all three apps |
+| PNG | - | Yes | slide and chart export |
 
 Details and edge cases: [docs/FILE_FORMATS.md](docs/FILE_FORMATS.md).
 
@@ -188,7 +256,7 @@ MyOpenSpace/
 ├── myppt/              MyPowerPoint  document/  editor/  importexport/
 ├── resources/          resources.qrc + SVG icons
 ├── installer/          Windows installer (NSIS) script and artwork
-├── preview/            logo and screenshots used by this README
+├── store-assets/       Store graphics, logo and screenshots used by this README
 ├── docs/               documentation
 └── .github/            issue and PR templates, CI and release workflows
 ```
@@ -213,9 +281,9 @@ Internals per area: [CORE](docs/CORE.md) · [UI framework](docs/UI_FRAMEWORK.md)
 
 ## Status and limitations
 
-MyOpenSpace is under active development (current version **0.5.0**). The main gaps today:
+MyOpenSpace is under active development (current version **0.8.0**). The main gaps today:
 
-- **MyWord:** no headers and footers, spell-check or RTF. On-screen page breaks can differ slightly from the PDF export, which paginates exactly.
+- **MyWord:** no spell-check or RTF. On-screen page breaks can differ slightly from the PDF export, which paginates exactly.
 - **MyExcel:** no filters, conditional formatting, merged cells or cross-sheet formulas. Charts are not saved into XLSX yet.
 - **MyPowerPoint:** no tables, charts, grouping, presenter view or video.
 - **Platforms:** Windows and Linux. macOS is not supported yet.
@@ -255,7 +323,7 @@ If MyOpenSpace helps your work, please cite it. GitHub's **Cite this repository*
   author  = {Arsh},
   title   = {MyOpenSpace: a native open-source office suite built with C++ and Qt},
   year    = {2026},
-  version = {0.5.0},
+  version = {0.8.0},
   url     = {https://github.com/arshc0der/MyOpenSpace}
 }
 ```
@@ -268,6 +336,26 @@ Created and maintained by **Arsh** ([@arshc0der](https://github.com/arshc0der)).
 
 MyOpenSpace is released under the [MIT License](LICENSE). It uses the Qt framework under the LGPL v3; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+## Star history
+
+<a href="https://star-history.com/#arshc0der/MyOpenSpace&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=arshc0der/MyOpenSpace&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=arshc0der/MyOpenSpace&type=Date" />
+    <img alt="Star history chart" src="https://api.star-history.com/svg?repos=arshc0der/MyOpenSpace&type=Date" width="85%" />
+  </picture>
+</a>
+
+## Contributors
+
+<a href="https://github.com/arshc0der/MyOpenSpace/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=arshc0der/MyOpenSpace" alt="Contributors" />
+</a>
+
 <div align="center">
-<sub>If you like MyOpenSpace, a ⭐ on the repository helps other people find it.</sub>
+
+If you like MyOpenSpace, a star on the repository helps other people find it.
+
+[![Star on GitHub](https://img.shields.io/github/stars/arshc0der/MyOpenSpace?style=social)](https://github.com/arshc0der/MyOpenSpace)
+
 </div>
