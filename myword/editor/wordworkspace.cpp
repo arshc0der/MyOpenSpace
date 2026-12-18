@@ -654,6 +654,7 @@ void WordWorkspace::syncState()
 {
     auto *d = wordDoc();
     if (!d) return;
+    hookPictureSignals(d);
     const auto s = d->formatState();
     auto set = [](QAction *a, bool on) { QSignalBlocker b(a); a->setChecked(on); };
     set(m_bold, s.bold); set(m_italic, s.italic); set(m_underline, s.underline); set(m_strike, s.strike);

@@ -71,6 +71,12 @@ private:
     void mergePreview();
     void mergeCheck();
     void mergeFinish(bool print);
+    QMenu *m_pictureMenu = nullptr;   // right-click menu of a selected picture
+    int m_pictureTab = 3;             // position of the Picture tab in the ribbon
+    void hookPictureSignals(WordDocument *d);
+    void readAloud();
+    void themesDialog();
+    void colorsDialog();
     void buildPicture();
     void runPictureTool(const QString &title, const QString &icon, const QList<PictureUi::SliderSpec> &sliders, const PictureUi::Op &op,
                         bool keepDisplaySize = false, QColor *color = nullptr);

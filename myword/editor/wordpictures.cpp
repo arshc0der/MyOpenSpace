@@ -289,4 +289,43 @@ void WordWorkspace::buildPicture()
     RibbonGroup *access = page->addGroup(tr("Accessibility & size"));
     access->addLarge(alt);
     access->addLarge(compress);
+
+    // ---- the menu that opens when you right-click a picture
+    crop->setTitle(tr("Crop"));
+    rotate->setTitle(tr("Rotate and flip"));
+    corrections->setTitle(tr("Corrections"));
+    colors->setTitle(tr("Color"));
+    artistic->setTitle(tr("Artistic effects"));
+    styles->setTitle(tr("Picture styles"));
+    auto *align = new QMenu(tr("Align"), this);
+    align->addAction(left);
+    align->addAction(center);
+    align->addAction(right);
+    m_pictureMenu = new QMenu(this);
+    m_pictureMenu->addAction(crop->menuAction());
+    m_pictureMenu->addAction(resize);
+    m_pictureMenu->addAction(rotate->menuAction());
+    m_pictureMenu->addSeparator();
+    m_pictureMenu->addAction(corrections->menuAction());
+    m_pictureMenu->addAction(colors->menuAction());
+    m_pictureMenu->addAction(artistic->menuAction());
+    m_pictureMenu->addAction(styles->menuAction());
+    m_pictureMenu->addAction(removeBg);
+    m_pictureMenu->addSeparator();
+    m_pictureMenu->addAction(borderAct);
+    m_pictureMenu->addAction(transparency);
+    m_pictureMenu->addAction(align->menuAction());
+    m_pictureMenu->addSeparator();
+    m_pictureMenu->addAction(alt);
+    m_pictureMenu->addAction(compress);
+}
+
+void WordWorkspace::hookPictureSignals(WordDocument *d)
+{
+    if (d->property("pictureHooked").toBool()) return;
+    d->setProperty("pictureHooked", true);
+    connect(d, &WordDocument::pictureMenuRequested, this, [this](const QPoint &globalPos) {
+        if (m_pictureMenu) m_pictureMenu->exec(globalPos);
+    });
+    connect(d, &WordDocument::pictureActivated, this, [this] { m_ribbon->setCurrentIndex(m_pictureTab); }); // like Word: double click opens the picture tools
 }

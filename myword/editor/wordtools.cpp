@@ -27,6 +27,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPlainTextEdit>
+#include <QProcess>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QScreen>
@@ -507,6 +508,9 @@ void WordWorkspace::registerFeatures()
             notice(window(), tr("Citation style"), tr("Citations and bibliographies will now use %1 style.").arg(s), QStringLiteral("quote"));
         };
     }
+    h[QStringLiteral("Read aloud")] = [this] { readAloud(); };
+    h[QStringLiteral("Themes")] = [this] { themesDialog(); };
+    h[QStringLiteral("Colors")] = [this] { colorsDialog(); };
     h[QStringLiteral("Print")] = doc([](WordDocument *d) { d->printViaPdf(); });
     h[QStringLiteral("Print preview")] = doc([](WordDocument *d) { d->printViaPdf(); });
     h[QStringLiteral("Line numbers")] = doc([](WordDocument *d) { PageSetup ps = d->pageSetup(); ps.lineNumbers = !ps.lineNumbers; d->setPageSetup(ps); d->view()->viewport()->update(); });
@@ -1211,4 +1215,100 @@ void WordWorkspace::mergeFinish(bool print)
         nd->view()->edit()->document()->setModified(true);
         if (print) nd->printViaPdf();
     }
+}
+
+// ================================================================== read aloud, themes and colours
+
+void WordWorkspace::readAloud()
+{
+    auto *d = wordDoc();
+    if (!d) return;
+    QString text = d->view()->edit()->textCursor().selectedText();
+    text.replace(QChar(0x2029), QLatin1Char('\n'));
+    const bool selection = !text.trimmed().isEmpty();
+    if (!selection) text = d->view()->edit()->toPlainText();
+    if (text.trimmed().isEmpty()) {
+        notice(window(), tr("Read aloud"), tr("There is no text to read yet."), QStringLiteral("volume"));
+        return;
+    }
+#ifdef Q_OS_WIN
+    const QString path = QDir::temp().filePath(QStringLiteral("MyOpenSpace-speech.txt"));
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly)) return;
+    f.write("\xEF\xBB\xBF"); // UTF-8 byte order mark so PowerShell reads accents correctly
+    f.write(text.toUtf8());
+    f.close();
+    QProcess speech;
+    speech.start(QStringLiteral("powershell"),
+                 { QStringLiteral("-NoProfile"), QStringLiteral("-WindowStyle"), QStringLiteral("Hidden"), QStringLiteral("-Command"),
+                   QStringLiteral("Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Speak((Get-Content -Raw -Encoding UTF8 -LiteralPath '%1'))").arg(path) });
+    ThemedDialog dlg(window(), tr("Read aloud"), selection ? tr("Reading the selected text…") : tr("Reading the whole document…"), QStringLiteral("volume"));
+    auto *body = new QLabel(tr("The text is being read with the voice installed in Windows. Press Stop to end it."), &dlg);
+    body->setWordWrap(true);
+    dlg.content()->addWidget(body);
+    connect(&speech, &QProcess::finished, &dlg, [&dlg] { dlg.accept(); });
+    dlg.addButton(tr("Stop"), [&dlg] { dlg.accept(); }, true);
+    dlg.exec();
+    if (speech.state() != QProcess::NotRunning) {
+        speech.kill();
+        speech.waitForFinished(2000);
+    }
+    QFile::remove(path);
+#else
+    notice(window(), tr("Read aloud"), tr("Read aloud uses the voices installed in Windows, so it is only available on Windows for now."), QStringLiteral("volume"));
+#endif
+}
+
+namespace {
+struct ColorScheme { const char *name; const char *h1, *h2, *h3; };
+const ColorScheme kSchemes[] = { { "Blue", "#1F3A8A", "#2F4FD8", "#4F6BED" }, { "Green", "#14633F", "#1F9D6B", "#2FC48D" }, { "Orange", "#9A4A12", "#E8702A", "#FF8A4C" },
+                                 { "Purple", "#4A2A7A", "#7B4BC4", "#9B59B6" }, { "Gray", "#1F2937", "#4B5563", "#6B7280" }, { "Red", "#8B1A1F", "#C93A3F", "#E5484D" } };
+} // namespace
+
+void WordWorkspace::colorsDialog()
+{
+    auto *d = wordDoc();
+    if (!d) return;
+    ThemedDialog dlg(window(), tr("Colors"), tr("Changes the colour of Heading 1, 2 and 3 in the whole document."), QStringLiteral("palette"));
+    auto *list = new QListWidget(&dlg);
+    list->setMinimumHeight(190);
+    for (const ColorScheme &s : kSchemes) {
+        auto *item = new QListWidgetItem(tr(s.name), list);
+        QPixmap swatch(60, 18);
+        swatch.fill(Qt::transparent);
+        QPainter p(&swatch);
+        const char *cols[] = { s.h1, s.h2, s.h3 };
+        for (int i = 0; i < 3; ++i) p.fillRect(i * 20, 0, 20, 18, QColor(QLatin1String(cols[i])));
+        p.end();
+        item->setIcon(QIcon(swatch));
+    }
+    list->setCurrentRow(0);
+    dlg.content()->addWidget(list);
+    dlg.addOkCancel(tr("Apply"));
+    if (dlg.exec() != QDialog::Accepted || list->currentRow() < 0) return;
+    const ColorScheme &s = kSchemes[list->currentRow()];
+    d->applyHeadingColors(QColor(QLatin1String(s.h1)), QColor(QLatin1String(s.h2)), QColor(QLatin1String(s.h3)));
+}
+
+void WordWorkspace::themesDialog()
+{
+    auto *d = wordDoc();
+    if (!d) return;
+    struct Theme { const char *name, *font; int scheme, spacing; };
+    static const Theme themes[] = { { "Office (Calibri, blue)", "Calibri", 0, 0 }, { "Modern (Segoe UI, green, relaxed)", "Segoe UI", 1, 2 },
+                                    { "Classic (Times New Roman, gray, compact)", "Times New Roman", 4, 1 }, { "Elegant (Georgia, purple, open)", "Georgia", 3, 3 },
+                                    { "Bold (Arial, orange)", "Arial", 2, 0 } };
+    ThemedDialog dlg(window(), tr("Themes"), tr("A theme sets the font, the heading colours and the paragraph spacing together."), QStringLiteral("palette"));
+    auto *list = new QListWidget(&dlg);
+    list->setMinimumHeight(170);
+    for (const Theme &t : themes) list->addItem(tr(t.name));
+    list->setCurrentRow(0);
+    dlg.content()->addWidget(list);
+    dlg.addOkCancel(tr("Apply"));
+    if (dlg.exec() != QDialog::Accepted || list->currentRow() < 0) return;
+    const Theme &t = themes[list->currentRow()];
+    const ColorScheme &s = kSchemes[t.scheme];
+    d->setDocumentFont(QString::fromLatin1(t.font));
+    d->applyHeadingColors(QColor(QLatin1String(s.h1)), QColor(QLatin1String(s.h2)), QColor(QLatin1String(s.h3)));
+    d->applySpacingPreset(t.spacing);
 }

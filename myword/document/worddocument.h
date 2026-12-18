@@ -122,7 +122,8 @@ public:
     QImage imageData(const QTextImageFormat &fmt) const;
     bool replaceImage(const QImage &img, ImageScale mode);
     QSizeF imageDisplaySize() const;
-    void setImageDisplaySize(qreal width, qreal height);
+    void setImageDisplaySize(qreal width, qreal height, bool joinUndo = false); // joinUndo: continue the previous edit (dragging a handle)
+    bool selectImageAt(const QPointF &viewportPos);
     void setImageAlignment(Qt::Alignment alignment);
     QString imageAltText() const;
     void setImageAltText(const QString &alt);
@@ -136,6 +137,7 @@ public:
     bool goToComment(int position);
     bool stepComment(bool forward);
     // --- text and paragraph helpers
+    void applyHeadingColors(const QColor &h1, const QColor &h2, const QColor &h3);
     void applyDropCap();                         // makes the first letter of the paragraph large
     void toggleTextOutline();
     void insertParagraphs(const QStringList &lines, bool hanging, const QString &heading = QString());
@@ -162,7 +164,14 @@ public:
 protected:
     bool eventFilter(QObject *o, QEvent *e) override;
 
+signals:
+    void pictureMenuRequested(const QPoint &globalPos); // right click on a selected picture
+    void pictureActivated();                             // double click on a picture
+
 private:
+    void updateImageHandles();
+    QWidget *m_handles = nullptr;  // the resize handles drawn over a selected picture
+    bool m_resizing = false;
     bool writeFile(const QString &path, QString *error);
     bool saveToPath(const QString &path);
     bool parseBytes(const QString &path, const QByteArray &data, QString *error);

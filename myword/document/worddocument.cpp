@@ -16,7 +16,11 @@
 #include <QFileInfo>
 #include <QFontDatabase>
 #include <QFormLayout>
+#include <QCursor>
 #include <QDir>
+#include <QRegion>
+#include <functional>
+#include "core/thememanager.h"
 #include <QImage>
 #include <QPixmap>
 #include <QInputDialog>
@@ -29,7 +33,10 @@
 #include <QStringConverter>
 #include <QTextCursor>
 #include <QAbstractTextDocumentLayout>
+#include <QPainter>
 #include <QTextBlock>
+#include <QTextLayout>
+#include <QTimer>
 #include <QTextDocument>
 #include <QTextOption>
 #include <QMap>
@@ -72,6 +79,128 @@ QString decodeText(const QByteArray &d)
     return QString::fromLocal8Bit(d);
 }
 
+// The eight resize handles drawn over a selected picture. Only the handles and a thin frame take mouse events,
+// so clicks inside the picture still reach the text. Corner handles keep the proportions, side handles stretch.
+class ImageHandles : public QWidget
+{
+public:
+    std::function<void(qreal, qreal, bool)> resized; // new width, new height, true when the drag has ended
+
+    explicit ImageHandles(QWidget *parent) : QWidget(parent)
+    {
+        setMouseTracking(true);
+        hide();
+    }
+
+    void track(const QRectF &image, qreal zoom)
+    {
+        m_zoom = qMax<qreal>(0.1, zoom);
+        m_size = image.size();
+        const QRect area = image.adjusted(-kMargin, -kMargin, kMargin, kMargin).toAlignedRect();
+        setGeometry(area);
+        m_inner = image.translated(-QPointF(area.topLeft()));
+        QRegion mask;
+        for (int i = 0; i < 8; ++i) mask += handleRect(i).adjusted(-1, -1, 1, 1).toAlignedRect();
+        const QRect in = m_inner.toAlignedRect();
+        mask += QRect(in.left() - 1, in.top() - 1, in.width() + 2, 2);
+        mask += QRect(in.left() - 1, in.bottom() - 1, in.width() + 2, 2);
+        mask += QRect(in.left() - 1, in.top() - 1, 2, in.height() + 2);
+        mask += QRect(in.right() - 1, in.top() - 1, 2, in.height() + 2);
+        setMask(mask);
+        show();
+        raise();
+        update();
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const QColor accent = ThemeManager::instance().palette().accent;
+        p.setPen(QPen(accent, 2));
+        p.setBrush(Qt::NoBrush);
+        p.drawRect(m_inner);
+        p.setPen(QPen(accent, 1.5));
+        p.setBrush(Qt::white);
+        for (int i = 0; i < 8; ++i) p.drawRoundedRect(handleRect(i), 2, 2);
+    }
+    void mousePressEvent(QMouseEvent *e) override
+    {
+        if (e->button() != Qt::LeftButton) return;
+        m_drag = hit(e->position());
+        if (m_drag < 0) return;
+        m_start = e->globalPosition();
+        m_startSize = m_size;
+        m_moved = false;
+    }
+    void mouseMoveEvent(QMouseEvent *e) override
+    {
+        if (m_drag < 0) {
+            const int h = hit(e->position());
+            setCursor(h == 0 || h == 4 ? Qt::SizeFDiagCursor : h == 2 || h == 6 ? Qt::SizeBDiagCursor : h == 1 || h == 5 ? Qt::SizeVerCursor : Qt::SizeHorCursor);
+            return;
+        }
+        static const int sx[8] = { -1, 0, 1, 1, 1, 0, -1, -1 };
+        static const int sy[8] = { -1, -1, -1, 0, 1, 1, 1, 0 };
+        const QPointF d = (e->globalPosition() - m_start) / m_zoom;
+        qreal w = m_startSize.width() + sx[m_drag] * d.x();
+        qreal h = m_startSize.height() + sy[m_drag] * d.y();
+        if (sx[m_drag] != 0 && sy[m_drag] != 0) { // corners keep the proportions
+            const qreal s = qMax(w / m_startSize.width(), h / m_startSize.height());
+            w = m_startSize.width() * s;
+            h = m_startSize.height() * s;
+        }
+        m_lastW = qMax<qreal>(16, w);
+        m_lastH = qMax<qreal>(16, h);
+        m_moved = true;
+        if (resized) resized(m_lastW, m_lastH, false);
+    }
+    void mouseReleaseEvent(QMouseEvent *) override
+    {
+        const bool moved = m_moved;
+        m_drag = -1;
+        m_moved = false;
+        if (moved && resized) resized(m_lastW, m_lastH, true);
+    }
+
+private:
+    static constexpr int kMargin = 8;
+    static constexpr int kHandle = 10;
+    QPointF handleCenter(int i) const
+    {
+        const QRectF &r = m_inner;
+        switch (i) {
+        case 0: return r.topLeft();
+        case 1: return QPointF(r.center().x(), r.top());
+        case 2: return r.topRight();
+        case 3: return QPointF(r.right(), r.center().y());
+        case 4: return r.bottomRight();
+        case 5: return QPointF(r.center().x(), r.bottom());
+        case 6: return r.bottomLeft();
+        default: return QPointF(r.left(), r.center().y());
+        }
+    }
+    QRectF handleRect(int i) const
+    {
+        const QPointF c = handleCenter(i);
+        return QRectF(c.x() - kHandle / 2.0, c.y() - kHandle / 2.0, kHandle, kHandle);
+    }
+    int hit(const QPointF &p) const
+    {
+        for (int i = 0; i < 8; ++i)
+            if (handleRect(i).adjusted(-3, -3, 3, 3).contains(p)) return i;
+        return -1;
+    }
+
+    QRectF m_inner;
+    QSizeF m_size, m_startSize;
+    QPointF m_start;
+    qreal m_zoom = 1, m_lastW = 0, m_lastH = 0;
+    int m_drag = -1;
+    bool m_moved = false;
+};
+
 bool isTextExt(const QString &ext) { return ext != "docx" && ext != "html" && ext != "htm" && ext != "md" && ext != "markdown"; }
 }
 
@@ -99,6 +228,16 @@ WordDocument::WordDocument(QWidget *parent) : DocumentView(parent)
     m_edit->installEventFilter(this); // Ctrl+Enter inserts a page break
     m_edit->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_edit, &QWidget::customContextMenuRequested, this, [this] { showContextMenu(); });
+
+    auto *handles = new ImageHandles(m_edit->viewport());
+    m_handles = handles;
+    handles->resized = [this](qreal w, qreal h, bool finished) {
+        setImageDisplaySize(w, h, m_resizing); // one drag is one undo step
+        m_resizing = !finished;
+    };
+    connect(m_edit, &QTextEdit::selectionChanged, this, [this] { updateImageHandles(); });
+    connect(m_edit->document(), &QTextDocument::contentsChanged, this, [this] { QTimer::singleShot(0, this, [this] { updateImageHandles(); }); });
+    connect(m_view, &PageView::zoomChanged, this, [this] { updateImageHandles(); });
 
     m_statsTimer.setSingleShot(true);
     m_statsTimer.setInterval(300);
@@ -487,15 +626,7 @@ void WordDocument::insertImage()
     if (path.isEmpty()) return;
     const QImage img(path);
     if (img.isNull()) { emit message(tr("That image could not be read."), Toast::Error); return; }
-    const QString name = QStringLiteral("myword-image-") + QUuid::createUuid().toString(QUuid::Id128);
-    m_edit->document()->addResource(QTextDocument::ImageResource, QUrl(name), img);
-    const qreal maxW = pageSetup().contentSizePx().width();
-    const qreal w = qMin<qreal>(img.width(), maxW);
-    QTextImageFormat f;
-    f.setName(name);
-    f.setWidth(w);
-    f.setHeight(w * img.height() / img.width());
-    m_edit->textCursor().insertImage(f);
+    insertPicture(img); // leaves the new picture selected, with its resize handles showing
 }
 
 void WordDocument::insertLink()
@@ -552,9 +683,16 @@ bool WordDocument::eventFilter(QObject *o, QEvent *e)
             }
         }
     }
+    if (o == m_edit->viewport() && e->type() == QEvent::MouseButtonDblClick && !m_viewMode) {
+        auto *me = static_cast<QMouseEvent *>(e);
+        if (me->button() == Qt::LeftButton && selectImageAt(me->position())) {
+            emit pictureActivated(); // opens the Picture tab
+            return true;
+        }
+    }
     if (o == m_edit->viewport() && e->type() == QEvent::MouseButtonPress && !m_viewMode) {
         auto *me = static_cast<QMouseEvent *>(e);
-        if (me->button() == Qt::LeftButton) { // a click on a picture selects it, so the picture tools know which one to change
+        if (me->button() == Qt::LeftButton || me->button() == Qt::RightButton) { // a click on a picture selects it, so the picture tools know which one to change
             QTextDocument *doc = m_edit->document();
             const int hit = doc->documentLayout()->hitTest(me->position(), Qt::ExactHit);
             if (hit >= 0 && hit < doc->characterCount() - 1 && doc->characterAt(hit) == QChar::ObjectReplacementCharacter) {
@@ -675,6 +813,14 @@ void WordDocument::setCellShading(const QColor &color, bool clear)
 // Custom, themed right-click menu (replaces Qt's default menu).
 void WordDocument::showContextMenu()
 {
+    {
+        QTextImageFormat pf;
+        const QTextCursor cur = m_edit->textCursor();
+        if (!m_viewMode && cur.hasSelection() && cur.selectionEnd() - cur.selectionStart() == 1 && findImage(nullptr, &pf)) {
+            emit pictureMenuRequested(QCursor::pos()); // pictures get their own menu
+            return;
+        }
+    }
     QMenu menu(this);
     MenuStyle::apply(&menu);
     const QTextCursor c = m_edit->textCursor();
@@ -1565,15 +1711,81 @@ QSizeF WordDocument::imageDisplaySize() const
     return QSizeF(f.width() > 0 ? f.width() : img.width(), f.height() > 0 ? f.height() : img.height());
 }
 
-void WordDocument::setImageDisplaySize(qreal width, qreal height)
+void WordDocument::setImageDisplaySize(qreal width, qreal height, bool joinUndo)
 {
     QTextCursor c;
     QTextImageFormat f;
     if (m_edit->isReadOnly() || !findImage(&c, &f)) return;
     f.setWidth(width);
     f.setHeight(height);
+    if (joinUndo) c.joinPreviousEditBlock();
+    else c.beginEditBlock();
     c.setCharFormat(f);
+    c.endEditBlock();
     m_edit->setTextCursor(c);
+}
+
+bool WordDocument::selectImageAt(const QPointF &viewportPos)
+{
+    QTextDocument *doc = m_edit->document();
+    const int hit = doc->documentLayout()->hitTest(viewportPos, Qt::ExactHit);
+    if (hit < 0 || hit >= doc->characterCount() - 1 || doc->characterAt(hit) != QChar::ObjectReplacementCharacter) return false;
+    QTextCursor c(doc);
+    c.setPosition(hit);
+    c.setPosition(hit + 1, QTextCursor::KeepAnchor);
+    if (!c.charFormat().isImageFormat()) return false;
+    m_edit->setTextCursor(c);
+    m_edit->setFocus();
+    return true;
+}
+
+void WordDocument::updateImageHandles()
+{
+    auto *handles = static_cast<ImageHandles *>(m_handles);
+    if (!handles) return;
+    QTextCursor c;
+    QTextImageFormat f;
+    const QTextCursor cur = m_edit->textCursor();
+    if (m_viewMode || !cur.hasSelection() || cur.selectionEnd() - cur.selectionStart() != 1 || !findImage(&c, &f)) {
+        handles->hide();
+        return;
+    }
+    QTextDocument *doc = m_edit->document();
+    const int pos = c.selectionStart();
+    const QTextBlock b = doc->findBlock(pos);
+    QTextLayout *lay = b.layout();
+    if (!lay || lay->lineCount() == 0) {
+        handles->hide();
+        return;
+    }
+    const QTextLine line = lay->lineForTextPosition(pos - b.position());
+    if (!line.isValid()) {
+        handles->hide();
+        return;
+    }
+    const QSizeF size = imageDisplaySize();
+    const QPointF origin = doc->documentLayout()->blockBoundingRect(b).topLeft();
+    const qreal x = origin.x() + line.cursorToX(pos - b.position());
+    const qreal y = origin.y() + line.y() + line.ascent() - size.height(); // pictures sit on the text baseline
+    handles->track(QRectF(QPointF(x, y), size), m_view->zoom());
+}
+
+void WordDocument::applyHeadingColors(const QColor &h1, const QColor &h2, const QColor &h3)
+{
+    if (m_edit->isReadOnly()) return;
+    QTextDocument *doc = m_edit->document();
+    QTextCursor edit(doc);
+    edit.beginEditBlock();
+    for (QTextBlock b = doc->begin(); b.isValid(); b = b.next()) {
+        const int level = b.blockFormat().headingLevel();
+        if (level < 1 || level > 3 || b.text().isEmpty()) continue;
+        QTextCursor c(b);
+        c.movePosition(QTextCursor::EndOfBlock, QTextCursor::KeepAnchor);
+        QTextCharFormat cf;
+        cf.setForeground(level == 1 ? h1 : level == 2 ? h2 : h3);
+        c.mergeCharFormat(cf);
+    }
+    edit.endEditBlock();
 }
 
 void WordDocument::setImageAlignment(Qt::Alignment alignment)
